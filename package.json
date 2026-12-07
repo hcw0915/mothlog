@@ -15,7 +15,9 @@
     "typecheck": "pnpm -r typecheck",
     "server": "pnpm --filter @bugadar/server start",
     "init-config": "pnpm --filter @bugadar/server init-config",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "browser": "node scripts/browser.mjs",
+    "demo-site": "node e2e/demo-site.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
