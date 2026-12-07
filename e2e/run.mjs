@@ -19,7 +19,9 @@ if (!CHROMIUM) throw new Error("Set CHROMIUM to a Chromium binary (branded Chrom
 const SITE_PORT = 5179, SERVER_PORT = 8799, CDP_PORT = 9339;
 const TOKEN = "e2e-token-0123456789abcdefghij";
 const shotDir = process.env.E2E_OUT ?? mkdtempSync(path.join(tmpdir(), "pm-e2e-out-"));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// E2E_SLOW=3 stretches every pause so a person can follow a headful run
+const SLOW = Number(process.env.E2E_SLOW ?? 1);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 const check = (cond, msg) => {
   if (!cond) throw new Error(`FAIL: ${msg}`);
   console.log(`  ✓ ${msg}`);
@@ -303,9 +305,14 @@ try {
   check(result.includes("#2") && result.includes("https://github.example/acme/shop/issues/2"), "side panel filed issue #2 and shows the link");
   check(filed[1].title === "提交订单一直提示网络繁忙", "fake GitHub got the side panel's draft");
 
-  for (const c of [panel, shop, swc, browser]) c.close();
   ok = true;
   console.log(`\nAll checks passed. Screenshots: ${shotDir}`);
+  if (process.env.E2E_KEEP) {
+    // leave the windows open for a person to look at; MCP stays reachable
+    console.log(`KEPT mcp=${base}/mcp downloads=${exportDir}`);
+    await new Promise((r) => { process.on("SIGTERM", r); process.on("SIGINT", r); });
+  }
+  for (const c of [panel, shop, swc, browser]) c.close();
 } catch (e) {
   if (e instanceof Held) {
     ok = true;
