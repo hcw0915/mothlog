@@ -1,0 +1,15 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "token": "replaced-by-pnpm-init-config-xxxxxxxxxxxxxxxx"
+  },
+  "dataDir": "data",
+  "appInfo": {
+    "meta": ["app-version", "build-id"],
+    "globals": ["__APP_VERSION__", "__RELEASE__"]
+  },
+  "kb": { "type": "markdown", "dir": "examples/kb" },
+  "llm": { "type": "none" },
+  "trackers": {}
+}

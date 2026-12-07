@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pagemedic</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span id="status" class="status" title=""></span>
+      <span id="page" class="page"></span>
+    </header>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="ask" aria-selected="true" id="tab-ask"></button>
+      <button role="tab" data-tab="inspect" aria-selected="false" id="tab-inspect"></button>
+      <button role="tab" data-tab="report" aria-selected="false" id="tab-report"></button>
+    </nav>
+    <div id="setup" class="notice" hidden>
+      <span id="setup-text"></span> <button id="setup-open" class="link"></button>
+    </div>
+
+    <section id="pane-ask" class="pane">
+      <details id="ask-hint" class="hint" hidden>
+        <summary id="ask-hint-title"></summary>
+        <p id="ask-hint-text"></p>
+        <pre id="mcp-cmd" class="cmd"></pre>
+        <button id="mcp-copy" class="small"></button>
+      </details>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <form id="ask-form" class="composer">
+        <textarea id="ask-input" rows="3"></textarea>
+        <div class="row">
+          <label class="model-only"><input type="checkbox" id="ask-page" checked /> <span id="ask-page-label"></span></label>
+          <label class="model-only"><input type="checkbox" id="ask-shot" /> <span id="ask-shot-label"></span></label>
+          <span class="grow"></span>
+          <button type="submit" id="ask-send" class="primary"></button>
+        </div>
+      </form>
+    </section>
+
+    <section id="pane-inspect" class="pane" hidden>
+      <div class="row">
+        <button id="inspect-refresh"></button>
+        <button id="inspect-copy"></button>
+        <span id="inspect-meta" class="muted grow"></span>
+      </div>
+      <h3 id="h-problems"></h3>
+      <ul id="problems" class="events"></ul>
+      <h3 id="h-timeline"></h3>
+      <ul id="timeline" class="events"></ul>
+    </section>
+
+    <section id="pane-report" class="pane" hidden>
+      <label class="field"><span id="l-notes"></span><textarea id="r-notes" rows="2"></textarea></label>
+      <div class="row">
+        <button id="r-draft"></button>
+        <button id="r-draft-ai" hidden></button>
+        <span id="r-draft-status" class="muted"></span>
+      </div>
+      <form id="r-form">
+        <label class="field"><span id="l-title"></span><input id="r-title" required /></label>
+        <label class="field"><span id="l-summary"></span><textarea id="r-summary" rows="2"></textarea></label>
+        <label class="field"><span id="l-steps"></span><textarea id="r-steps" rows="4"></textarea></label>
+        <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
+        <label class="field"><span id="l-actual"></span><textarea id="r-actual" rows="2"></textarea></label>
+        <label class="field"><span id="l-severity"></span>
+          <select id="r-severity">
+            <option value="critical">critical</option>
+            <option value="major">major</option>
+            <option value="minor" selected>minor</option>
+            <option value="trivial">trivial</option>
+          </select>
+        </label>
+        <label class="field"><span id="l-environment"></span><textarea id="r-environment" rows="3"></textarea></label>
+        <label class="field"><span id="l-evidence"></span><textarea id="r-evidence" rows="3"></textarea></label>
+        <label class="inline"><input type="checkbox" id="r-shot" checked /> <span id="l-shot"></span></label>
+        <img id="r-shot-preview" class="shot" alt="" hidden />
+        <p id="r-no-tracker" class="notice" hidden></p>
+        <div class="row">
+          <label class="inline"><span id="l-tracker"></span> <select id="r-tracker"></select></label>
+          <span class="grow"></span>
+          <button type="submit" id="r-create" class="primary"></button>
+        </div>
+        <div id="r-result" class="result" hidden></div>
+      </form>
+    </section>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

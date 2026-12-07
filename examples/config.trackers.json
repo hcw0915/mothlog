@@ -1,0 +1,24 @@
+{
+  "trackers": {
+    "github": {
+      "repo": "your-name/your-repo",
+      "token": "env:GITHUB_TOKEN",
+      "labels": ["bug", "from-pagemedic"]
+    },
+    "meegle": {
+      "baseUrl": "https://project.feishu.cn",
+      "pluginId": "env:MEEGLE_PLUGIN_ID",
+      "pluginSecret": "env:MEEGLE_PLUGIN_SECRET",
+      "userKey": "env:MEEGLE_USER_KEY",
+      "projectKey": "your_project_key",
+      "workItemTypeKey": "issue",
+      "fields": {
+        "description": "description",
+        "severity": "priority",
+        "attachment": "attachment"
+      },
+      "severityOptions": { "critical": "0", "major": "1", "minor": "2", "trivial": "3" },
+      "extraFields": []
+    }
+  }
+}

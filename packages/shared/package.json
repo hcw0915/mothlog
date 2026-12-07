@@ -1,0 +1,12 @@
+{
+  "name": "@pagemedic/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "build": "echo shared: source-only package",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

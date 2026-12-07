@@ -1,0 +1,420 @@
+import { formatEvent, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
+import { Api, type ServerInfo } from "../api";
+import { renderMarkdown } from "../md";
+import { t } from "../i18n";
+import { activeTab, takeScreenshot, takeSnapshot } from "../page";
+import { loadSettings } from "../settings";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const text = (id: string, v: string) => ($(id).textContent = v);
+
+let api: Api | null = null;
+let info: ServerInfo | null = null;
+const history: ChatMessage[] = [];
+let chatAbort: AbortController | null = null;
+let lastSnapshot: PageSnapshot | null = null;
+let reportShot: Screenshot | null = null;
+
+// ---------- static labels ----------
+function labels() {
+  text("tab-ask", t("tabAsk"));
+  text("tab-inspect", t("tabInspect"));
+  text("tab-report", t("tabReport"));
+  text("setup-text", t("notConfigured"));
+  text("setup-open", t("openOptions"));
+  $<HTMLTextAreaElement>("ask-input").placeholder = t("askPlaceholder");
+  text("ask-send", t("send"));
+  text("ask-page-label", t("attachPage"));
+  text("ask-shot-label", t("attachShot"));
+  text("ask-hint-title", t("kbOnlyTitle"));
+  text("ask-hint-text", t("kbOnlyHint"));
+  text("mcp-copy", t("copy"));
+  text("inspect-refresh", t("refresh"));
+  text("inspect-copy", t("copyLog"));
+  text("h-problems", t("problems"));
+  text("h-timeline", t("timeline"));
+  text("l-notes", t("notes"));
+  text("r-draft", t("makeDraft"));
+  text("r-draft-ai", t("makeDraftAi"));
+  for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
+  text("l-shot", t("attachShotReport"));
+  text("r-create", t("create"));
+  text("r-no-tracker", t("noTracker"));
+}
+
+// ---------- tabs ----------
+function selectTab(name: string) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const p of ["ask", "inspect", "report"]) $(`pane-${p}`).hidden = p !== name;
+  if (name === "inspect") void refreshInspect();
+  if (name === "report" && !$<HTMLInputElement>("r-title").value) void makeDraft(false);
+}
+
+// ---------- connection ----------
+function setStatus(ok: boolean, msg: string) {
+  const el = $("status");
+  el.className = `status ${ok ? "ok" : "bad"}`;
+  el.title = msg;
+}
+
+async function connect() {
+  const settings = await loadSettings();
+  if (!settings.token) {
+    $("setup").hidden = false;
+    setStatus(false, t("notConfigured"));
+    return;
+  }
+  try {
+    api = new Api(settings);
+    info = await api.info();
+    $("setup").hidden = true;
+    setStatus(true, `${t("serverOk")} · ${t("claudeLinked")}`);
+    applyInfo();
+    void runBridge();
+  } catch (e) {
+    api = null;
+    $("setup").hidden = false;
+    text("setup-text", `${t("serverDown")}: ${(e as Error).message}`);
+    setStatus(false, t("serverDown"));
+    setTimeout(connect, 5000);
+  }
+}
+
+function applyInfo() {
+  if (!info || !api) return;
+  const hasModel = !!info.llm;
+  $("ask-hint").hidden = hasModel;
+  $("r-draft-ai").hidden = !hasModel;
+  for (const el of document.querySelectorAll<HTMLElement>(".model-only")) el.hidden = !hasModel;
+  const s = api.settings;
+  $("mcp-cmd").textContent = `claude mcp add --transport http pagemedic ${s.serverUrl}/mcp --header "Authorization: Bearer ${s.token}"`;
+  const sel = $<HTMLSelectElement>("r-tracker");
+  sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
+  $("r-no-tracker").hidden = info.trackers.length > 0;
+  $<HTMLButtonElement>("r-create").disabled = info.trackers.length === 0;
+}
+
+/** Keeps the bridge stream open so the server (and Claude over MCP) can read this page. */
+async function runBridge() {
+  let delay = 1000;
+  for (;;) {
+    if (!api) return;
+    const abort = new AbortController();
+    try {
+      await api.openBridge((data) => void handleBridge(JSON.parse(data) as BridgeRequest), abort.signal);
+      delay = 1000;
+    } catch {
+      setStatus(false, t("serverDown"));
+    }
+    await new Promise((r) => setTimeout(r, delay));
+    delay = Math.min(delay * 2, 30_000);
+    try {
+      info = await api.info();
+      setStatus(true, `${t("serverOk")} · ${t("claudeLinked")}`);
+    } catch {
+      /* keep retrying */
+    }
+  }
+}
+
+async function handleBridge(req: BridgeRequest) {
+  if (!api || !info) return;
+  try {
+    if (req.type === "snapshot") {
+      const snapshot = await takeSnapshot(info.appInfo);
+      lastSnapshot = snapshot;
+      await api.bridgeReply({ id: req.id, ok: true, snapshot });
+    } else if (req.type === "screenshot") {
+      await api.bridgeReply({ id: req.id, ok: true, screenshot: await takeScreenshot() });
+    } else {
+      await api.bridgeReply({ id: req.id, ok: true, pong: true });
+    }
+  } catch (e) {
+    await api.bridgeReply({ id: req.id, ok: false, error: (e as Error).message }).catch(() => undefined);
+  }
+}
+
+async function showActivePage() {
+  try {
+    const tab = await activeTab();
+    text("page", tab.title || tab.url || "");
+    $("page").title = tab.url ?? "";
+  } catch {
+    text("page", "");
+  }
+}
+
+// ---------- ask ----------
+function addMessage(role: "user" | "assistant" | "error", content = ""): HTMLDivElement {
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  if (role === "assistant") div.innerHTML = renderMarkdown(content);
+  else div.textContent = content;
+  $("chat").append(div);
+  div.scrollIntoView({ block: "end" });
+  return div;
+}
+
+function addKb(hits: KbHit[]) {
+  const box = document.createElement("div");
+  box.className = "kb";
+  const h = document.createElement("h4");
+  h.textContent = t("kbHits");
+  box.append(h);
+  if (!hits.length) {
+    const p = document.createElement("div");
+    p.className = "muted";
+    p.textContent = t("noHits");
+    box.append(p);
+  }
+  for (const hit of hits) {
+    const d = document.createElement("details");
+    const s = document.createElement("summary");
+    s.textContent = hit.title;
+    const src = document.createElement("div");
+    src.className = "src";
+    src.textContent = hit.source ?? "";
+    const body = document.createElement("div");
+    body.className = "body";
+    body.textContent = hit.content;
+    d.append(s, src, body);
+    box.append(d);
+  }
+  $("chat").append(box);
+  box.scrollIntoView({ block: "end" });
+}
+
+async function ask(question: string) {
+  if (!api || !info) return;
+  addMessage("user", question);
+  if (!info.llm) {
+    try {
+      addKb(await api.searchKb(question));
+    } catch (e) {
+      addMessage("error", (e as Error).message);
+    }
+    return;
+  }
+  history.push({ role: "user", content: question });
+  const withPage = $<HTMLInputElement>("ask-page").checked;
+  const withShot = $<HTMLInputElement>("ask-shot").checked;
+  const send = $<HTMLButtonElement>("ask-send");
+  chatAbort = new AbortController();
+  send.textContent = t("stop");
+  const out = addMessage("assistant", t("working"));
+  let answer = "";
+  try {
+    const snapshot = withPage ? await takeSnapshot(info.appInfo).catch(() => undefined) : undefined;
+    if (snapshot) lastSnapshot = snapshot;
+    const screenshot = withShot ? await takeScreenshot().catch(() => undefined) : undefined;
+    for await (const ev of api.chat({ messages: history, snapshot, screenshot }, chatAbort.signal)) {
+      if (ev.type === "kb") {
+        out.remove();
+        addKb(ev.hits);
+        $("chat").append(out);
+      } else {
+        answer += ev.text;
+        out.innerHTML = renderMarkdown(answer);
+        out.scrollIntoView({ block: "end" });
+      }
+    }
+    history.push({ role: "assistant", content: answer });
+  } catch (e) {
+    if (!chatAbort.signal.aborted) {
+      out.remove();
+      addMessage("error", (e as Error).message);
+      history.pop();
+    } else if (answer) {
+      history.push({ role: "assistant", content: answer });
+    } else {
+      history.pop();
+    }
+  } finally {
+    chatAbort = null;
+    send.textContent = t("send");
+  }
+}
+
+// ---------- inspect ----------
+function eventClass(e: PageEvent): string {
+  if (e.kind === "error" || e.kind === "rejection" || (e.kind === "console" && e.level === "error") || (e.kind === "request" && (e.status === 0 || e.status >= 500))) return "bad";
+  if ((e.kind === "console" && e.level === "warn") || (e.kind === "request" && e.status >= 400)) return "warn";
+  return "";
+}
+
+function renderEvents(listId: string, events: PageEvent[], base: number) {
+  const ul = $(listId);
+  if (!events.length) {
+    const li = document.createElement("li");
+    li.textContent = t("none");
+    ul.replaceChildren(li);
+    return;
+  }
+  ul.replaceChildren(
+    ...events.map((e) => {
+      const li = document.createElement("li");
+      li.className = eventClass(e);
+      li.textContent = formatEvent(e, base);
+      return li;
+    }),
+  );
+}
+
+async function refreshInspect() {
+  if (!info) return;
+  try {
+    const s = await takeSnapshot(info.appInfo);
+    lastSnapshot = s;
+    text("inspect-meta", `${s.events.length} events · ${new Date(s.capturedAt).toLocaleTimeString()}`);
+    renderEvents("problems", s.events.filter((e) => eventClass(e)), s.capturedAt);
+    renderEvents("timeline", s.events.slice(-150).reverse(), s.capturedAt);
+  } catch (e) {
+    text("inspect-meta", (e as Error).message);
+  }
+}
+
+// ---------- report ----------
+const lines = (id: string) => $<HTMLTextAreaElement>(id).value.split("\n").map((l) => l.trim()).filter(Boolean);
+
+function fillDraft(d: IssueDraft) {
+  $<HTMLInputElement>("r-title").value = d.title;
+  $<HTMLTextAreaElement>("r-summary").value = d.summary;
+  $<HTMLTextAreaElement>("r-steps").value = d.steps.join("\n");
+  $<HTMLTextAreaElement>("r-expected").value = d.expected;
+  $<HTMLTextAreaElement>("r-actual").value = d.actual;
+  $<HTMLSelectElement>("r-severity").value = d.severity;
+  $<HTMLTextAreaElement>("r-environment").value = d.environment.join("\n");
+  $<HTMLTextAreaElement>("r-evidence").value = d.evidence.join("\n");
+}
+
+function readDraft(): IssueDraft {
+  return {
+    title: $<HTMLInputElement>("r-title").value.trim(),
+    summary: $<HTMLTextAreaElement>("r-summary").value.trim(),
+    steps: lines("r-steps"),
+    expected: $<HTMLTextAreaElement>("r-expected").value.trim(),
+    actual: $<HTMLTextAreaElement>("r-actual").value.trim(),
+    severity: $<HTMLSelectElement>("r-severity").value as IssueDraft["severity"],
+    environment: lines("r-environment"),
+    evidence: lines("r-evidence"),
+  };
+}
+
+async function captureForReport() {
+  if (!info) return;
+  lastSnapshot = await takeSnapshot(info.appInfo);
+  reportShot = await takeScreenshot().catch(() => null);
+  const img = $<HTMLImageElement>("r-shot-preview");
+  img.hidden = !reportShot;
+  if (reportShot) img.src = reportShot.dataUrl;
+}
+
+async function makeDraft(useModel: boolean) {
+  if (!api) return;
+  const status = $("r-draft-status");
+  status.textContent = t("working");
+  try {
+    await captureForReport();
+    const { draft } = await api.draft({
+      snapshot: lastSnapshot ?? undefined,
+      screenshot: useModel && $<HTMLInputElement>("r-shot").checked ? reportShot ?? undefined : undefined,
+      notes: $<HTMLTextAreaElement>("r-notes").value,
+      conversation: history.length ? history : undefined,
+      useModel,
+    });
+    fillDraft(draft);
+    status.textContent = "";
+  } catch (e) {
+    status.textContent = (e as Error).message;
+  }
+}
+
+async function createIssue() {
+  if (!api || !info) return;
+  const sel = $<HTMLSelectElement>("r-tracker");
+  const tracker = info.trackers.find((x) => x.id === sel.value);
+  if (!tracker) return;
+  if (!confirm(t("confirmCreate", { tracker: tracker.label }))) return;
+  const btn = $<HTMLButtonElement>("r-create");
+  const result = $("r-result");
+  btn.disabled = true;
+  result.hidden = false;
+  result.className = "result";
+  result.textContent = t("working");
+  try {
+    const created = await api.create({
+      tracker: tracker.id,
+      draft: readDraft(),
+      snapshot: lastSnapshot ?? undefined,
+      screenshot: $<HTMLInputElement>("r-shot").checked ? reportShot ?? undefined : undefined,
+    });
+    result.replaceChildren();
+    const head = document.createElement("div");
+    head.textContent = `${t("created")}: ${tracker.label} #${created.id}`;
+    result.append(head);
+    if (created.url) {
+      const a = document.createElement("a");
+      a.href = created.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = created.url;
+      result.append(a);
+    }
+    for (const w of created.warnings) {
+      const d = document.createElement("div");
+      d.className = "muted";
+      d.textContent = w;
+      result.append(d);
+    }
+  } catch (e) {
+    result.className = "result bad";
+    result.textContent = (e as Error).message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------- wiring ----------
+labels();
+for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab!));
+$("setup-open").addEventListener("click", () => chrome.runtime.openOptionsPage());
+$("mcp-copy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("mcp-cmd").textContent ?? "");
+  text("mcp-copy", t("copied"));
+  setTimeout(() => text("mcp-copy", t("copy")), 1500);
+});
+$("ask-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  if (chatAbort) return chatAbort.abort();
+  const input = $<HTMLTextAreaElement>("ask-input");
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = "";
+  void ask(q);
+});
+$("ask-input").addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+    ev.preventDefault();
+    $<HTMLFormElement>("ask-form").requestSubmit();
+  }
+});
+$("inspect-refresh").addEventListener("click", () => void refreshInspect());
+$("inspect-copy").addEventListener("click", async () => {
+  if (!lastSnapshot) await refreshInspect();
+  if (lastSnapshot) await navigator.clipboard.writeText(formatSnapshot(lastSnapshot));
+  text("inspect-copy", t("copied"));
+  setTimeout(() => text("inspect-copy", t("copyLog")), 1500);
+});
+$("r-draft").addEventListener("click", () => void makeDraft(false));
+$("r-draft-ai").addEventListener("click", () => void makeDraft(true));
+$("r-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  void createIssue();
+});
+chrome.tabs.onActivated.addListener(() => void showActivePage());
+chrome.tabs.onUpdated.addListener((_id, change) => {
+  if (change.title || change.url) void showActivePage();
+});
+chrome.storage.onChanged.addListener(() => void connect());
+void showActivePage();
+void connect();

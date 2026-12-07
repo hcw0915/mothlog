@@ -1,0 +1,202 @@
+/**
+ * Runs in the page's own JS world at document_start. Wraps console, fetch and
+ * XHR and listens for errors, clicks and navigation, then hands each event to
+ * the content script as a JSON string. Never throws into the page.
+ */
+import type { PageEvent } from "@pagemedic/shared";
+import { EVENT_NAME, GLOBALS_REPLY, GLOBALS_REQUEST } from "./protocol";
+
+declare global {
+  interface Window {
+    __pagemedicHooked?: boolean;
+  }
+}
+
+(() => {
+  if (window.__pagemedicHooked) return;
+  window.__pagemedicHooked = true;
+
+  const TRACE_HEADERS = [
+    "x-request-id",
+    "x-trace-id",
+    "traceparent",
+    "x-b3-traceid",
+    "x-correlation-id",
+    "request-id",
+    "x-amzn-requestid",
+    "x-amzn-trace-id",
+    "eagleeye-traceid",
+    "x-tt-logid",
+    "x-log-id",
+    "cf-ray",
+  ];
+
+  const emit = (e: PageEvent) => {
+    try {
+      document.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: JSON.stringify(e) }));
+    } catch {
+      /* never break the page */
+    }
+  };
+
+  const str = (v: unknown): string => {
+    if (typeof v === "string") return v;
+    if (v instanceof Error) return `${v.name}: ${v.message}`;
+    try {
+      return JSON.stringify(v);
+    } catch {
+      return String(v);
+    }
+  };
+
+  // console
+  for (const level of ["error", "warn", "info", "log"] as const) {
+    const orig = console[level].bind(console);
+    console[level] = (...args: unknown[]) => {
+      try {
+        const err = args.find((a): a is Error => a instanceof Error);
+        emit({ kind: "console", level, time: Date.now(), message: args.map(str).join(" ").slice(0, 2000), stack: err?.stack?.slice(0, 2000) });
+      } catch {
+        /* ignore */
+      }
+      orig(...args);
+    };
+  }
+
+  // errors
+  window.addEventListener(
+    "error",
+    (ev: Event) => {
+      if (ev instanceof ErrorEvent) {
+        emit({ kind: "error", time: Date.now(), message: ev.message, source: ev.filename, line: ev.lineno, col: ev.colno, stack: (ev.error as Error | undefined)?.stack?.slice(0, 2000) });
+      } else {
+        const t = ev.target as HTMLElement | null;
+        if (t && t !== (window as unknown as HTMLElement)) {
+          const src = (t as HTMLImageElement).src || (t as HTMLLinkElement).href || "";
+          emit({ kind: "error", time: Date.now(), message: `Failed to load <${t.tagName.toLowerCase()}> ${src}` });
+        }
+      }
+    },
+    true,
+  );
+  window.addEventListener("unhandledrejection", (ev) => {
+    const r = ev.reason as unknown;
+    emit({ kind: "rejection", time: Date.now(), message: str(r).slice(0, 2000), stack: r instanceof Error ? r.stack?.slice(0, 2000) : undefined });
+  });
+
+  const traceIds = (get: (name: string) => string | null) => {
+    const out: Record<string, string> = {};
+    for (const h of TRACE_HEADERS) {
+      const v = get(h);
+      if (v) out[h] = v.slice(0, 200);
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+
+  // fetch
+  const origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = async function (input: RequestInfo | URL, init?: RequestInit) {
+      const start = performance.now();
+      const time = Date.now();
+      const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+      const url = input instanceof Request ? input.url : String(input);
+      try {
+        const res = await origFetch.call(this, input as RequestInfo, init);
+        const ev: PageEvent = { kind: "request", via: "fetch", time, method, url: res.url || url, status: res.status, durationMs: performance.now() - start, traceIds: traceIds((n) => res.headers.get(n)) };
+        if (res.status >= 400) {
+          res
+            .clone()
+            .text()
+            .then((t) => emit({ ...ev, bodySnippet: t.slice(0, 2000) }))
+            .catch(() => emit(ev));
+        } else {
+          emit(ev);
+        }
+        return res;
+      } catch (err) {
+        emit({ kind: "request", via: "fetch", time, method, url, status: 0, durationMs: performance.now() - start, error: str(err).slice(0, 500) });
+        throw err;
+      }
+    };
+  }
+
+  // XHR
+  const XHR = XMLHttpRequest.prototype;
+  const origOpen = XHR.open;
+  const origSend = XHR.send;
+  const meta = new WeakMap<XMLHttpRequest, { method: string; url: string; start: number; time: number }>();
+  XHR.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+    meta.set(this, { method: String(method).toUpperCase(), url: String(url), start: 0, time: 0 });
+    // eslint-disable-next-line prefer-rest-params
+    return (origOpen as (...a: unknown[]) => void).apply(this, [method, url, ...rest]);
+  } as typeof XHR.open;
+  XHR.send = function (this: XMLHttpRequest, body?: Document | XMLHttpRequestBodyInit | null) {
+    const m = meta.get(this);
+    if (m) {
+      m.start = performance.now();
+      m.time = Date.now();
+      this.addEventListener("loadend", () => {
+        let snippet: string | undefined;
+        if (this.status >= 400 && (this.responseType === "" || this.responseType === "text")) {
+          snippet = String(this.responseText ?? "").slice(0, 2000);
+        }
+        let ids: Record<string, string> | undefined;
+        try {
+          ids = traceIds((n) => this.getResponseHeader(n));
+        } catch {
+          ids = undefined;
+        }
+        emit({ kind: "request", via: "xhr", time: m.time, method: m.method, url: this.responseURL || m.url, status: this.status, durationMs: performance.now() - m.start, traceIds: ids, bodySnippet: snippet, error: this.status === 0 ? "network error or aborted" : undefined });
+      });
+    }
+    return origSend.call(this, body);
+  };
+
+  // clicks
+  const describe = (el: Element): string => {
+    const tag = el.tagName.toLowerCase();
+    const id = el.id ? `#${el.id}` : "";
+    const cls = typeof el.className === "string" && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
+    const label = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || (el as HTMLInputElement).value || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    return `${tag}${id}${cls}${label ? ` "${label}"` : ""}`;
+  };
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const t = ev.target instanceof Element ? ev.target.closest("button,a,input,select,textarea,[role=button],[role=tab],[role=menuitem],label") ?? ev.target : null;
+      // never record what was typed into password fields
+      if (t && !(t instanceof HTMLInputElement && t.type === "password")) emit({ kind: "click", time: Date.now(), target: describe(t) });
+    },
+    true,
+  );
+
+  // SPA navigation
+  const nav = () => emit({ kind: "navigation", time: Date.now(), url: location.href });
+  for (const fn of ["pushState", "replaceState"] as const) {
+    const orig = history[fn];
+    history[fn] = function (this: History, ...args: Parameters<History["pushState"]>) {
+      const r = orig.apply(this, args);
+      nav();
+      return r;
+    };
+  }
+  window.addEventListener("popstate", nav);
+  window.addEventListener("hashchange", nav);
+
+  // App globals (version, release …) on request from the content script.
+  document.addEventListener(GLOBALS_REQUEST, (ev) => {
+    const names = JSON.parse(String((ev as CustomEvent).detail ?? "[]")) as string[];
+    const out: Record<string, string> = {};
+    for (const name of names) {
+      try {
+        let v: unknown = window;
+        for (const part of name.split(".")) v = (v as Record<string, unknown> | undefined)?.[part];
+        if (v !== undefined && v !== null && typeof v !== "object" && typeof v !== "function") out[name] = String(v).slice(0, 200);
+      } catch {
+        /* ignore */
+      }
+    }
+    document.dispatchEvent(new CustomEvent(GLOBALS_REPLY, { detail: JSON.stringify(out) }));
+  });
+})();
