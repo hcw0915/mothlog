@@ -44,17 +44,24 @@ export class Recorder {
     } as DisplayMediaStreamOptions);
   }
 
-  async start(tabId: number): Promise<"tab" | "picker"> {
+  /**
+   * @param allowPicker the screen-share picker is a tab-modal dialog: a real side
+   *   panel has no host for it and Chromium aborts the whole browser
+   *   ("CreateWebModalDialogViews without a manager"), so only pages opened as
+   *   a normal tab may fall back to it.
+   */
+  async start(tabId: number, allowPicker: boolean): Promise<"tab" | "picker"> {
     if (this.recording) throw new Error("Already recording");
     let via: "tab" | "picker" = "tab";
     try {
       this.stream = await this.tabStream(tabId);
     } catch (tabErr) {
+      const notInvoked = /not been invoked/i.test((tabErr as Error).message);
+      if (!allowPicker) throw new Error(notInvoked ? "NOT_INVOKED" : `tab capture: ${(tabErr as Error).message}`);
       via = "picker";
       try {
         this.stream = await this.pickerStream();
       } catch (pickErr) {
-        const notInvoked = /not been invoked/i.test((tabErr as Error).message);
         const e = new Error(notInvoked ? "NOT_INVOKED" : `tab capture: ${(tabErr as Error).message}; screen picker: ${(pickErr as Error).message}`);
         throw e;
       }

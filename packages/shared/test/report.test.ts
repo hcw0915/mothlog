@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportFolderName, reportMarkdown } from "../src/report";
+import { exportFolderName, formatBytes, reportMarkdown } from "../src/report";
 import { sampleSnapshot } from "./fixtures";
 
 const draft = {
@@ -39,6 +39,7 @@ describe("reportMarkdown", () => {
     expect(md).toContain("](screenshot-1.png)");
     expect(md).toContain("[recording.webm](recording.webm) · 时长 0:06");
     expect(md).toContain("2.4 MB"); // 2_500_000 bytes in MiB
+    expect(formatBytes(39_660)).toBe("39 KB");
     expect(md).toContain("录影期间发生的事件");
     expect(md).toContain("🔴 fetch POST https://shop.example.com/api/orders → 502");
     expect(md).toContain("<summary>9 events</summary>");

@@ -1,4 +1,4 @@
-import { formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
+import { formatBytes, formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { t } from "../i18n";
@@ -352,7 +352,7 @@ function showRecording() {
     return;
   }
   video.src = URL.createObjectURL(recording.blob);
-  text("m-rec-meta", t("recSaved", { dur: fmtDur(recording.endedAt - recording.startedAt), size: `${(recording.blob.size / 1024 / 1024).toFixed(1)} MB` }));
+  text("m-rec-meta", t("recSaved", { dur: fmtDur(recording.endedAt - recording.startedAt), size: formatBytes(recording.blob.size) }));
 }
 
 function recUi(on: boolean) {
@@ -378,7 +378,8 @@ async function toggleRecording() {
   try {
     const tab = await activeTab();
     text("m-status", t("recPicker"));
-    const via = await recorder.start(tab.id!);
+    // opened as a tab (?tab=<id>) the page can host the picker; the real side panel cannot
+    const via = await recorder.start(tab.id!, new URLSearchParams(location.search).has("tab"));
     text("m-status", t("recVia", { via: via === "tab" ? tab.title ?? "tab" : "picker" }));
     recUi(true);
   } catch (e) {

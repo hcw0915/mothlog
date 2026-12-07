@@ -143,7 +143,7 @@ export function reportMarkdown(input: ReportInput): string {
   if (input.recording) {
     const r = input.recording;
     const secs = Math.max(0, Math.round((r.endedAt - r.startedAt) / 1000));
-    const size = r.bytes ? ` · ${(r.bytes / 1024 / 1024).toFixed(1)} MB` : "";
+    const size = r.bytes ? ` · ${formatBytes(r.bytes)}` : "";
     out.push(`## ${l.rec}`, "", `[${r.file}](${encodeURI(r.file)}) · ${l.duration} ${Math.floor(secs / 60)}:${pad(secs % 60)} · ${clock(r.startedAt)} – ${clock(r.endedAt)}${size}`, "");
     const during = s ? s.events.filter((e) => e.time >= r.startedAt && e.time <= r.endedAt) : [];
     if (during.length) {
@@ -172,4 +172,10 @@ export function exportFolderName(title: string, t: number): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${slug ? `_${slug}` : ""}`;
+}
+
+/** 39660 → "39 KB", 2_500_000 → "2.4 MB" (binary units). */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }

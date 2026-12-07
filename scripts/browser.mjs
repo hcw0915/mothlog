@@ -10,7 +10,7 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, mkdirSync, writeFileSync, openSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,11 +49,17 @@ prefs.extensions ??= {};
 prefs.extensions.pinned_extensions = [...new Set([...(prefs.extensions.pinned_extensions ?? []), extId])];
 writeFileSync(prefsPath, JSON.stringify(prefs));
 
+// Chromium's own log, so a crash leaves a trace (e.g. FATAL lines)
+const log = openSync(path.join(root, "data/chromium.log"), "a");
 const child = spawn(findChromium(), [
   `--user-data-dir=${profile}`, `--remote-debugging-port=${CDP_PORT}`,
   `--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
+  // lets this dedicated window record a tab without the toolbar click Chrome
+  // otherwise requires first (tab capture's activeTab gate)
+  `--allowlisted-extension-id=${extId}`,
   "--no-first-run", "--no-default-browser-check", "--window-position=120,60", "--window-size=1500,950", url,
-], { detached: true, stdio: "ignore" });
+  "--enable-logging=stderr",
+], { detached: true, stdio: ["ignore", log, log] });
 child.unref();
 
 async function targets() {

@@ -190,7 +190,10 @@ declare global {
   document.addEventListener(
     "click",
     (ev) => {
-      const t = ev.target instanceof Element ? ev.target.closest("button,a,input,select,textarea,[role=button],[role=tab],[role=menuitem],label") ?? ev.target : null;
+      if (!(ev.target instanceof Element)) return;
+      const hit = ev.target.closest("button,a,input,select,textarea,summary,[role=button],[role=tab],[role=menuitem],[role=link],[role=checkbox],[role=option],label");
+      // a click on blank space (html/body or a big container) is not a step
+      const t = hit ?? (/^(html|body|main)$/i.test(ev.target.tagName) || ((ev.target as HTMLElement).innerText ?? "").length > 80 ? null : ev.target);
       // never record what was typed into password fields
       if (t && !(t instanceof HTMLInputElement && t.type === "password")) emit({ kind: "click", time: Date.now(), target: describe(t) });
     },
