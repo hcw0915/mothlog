@@ -1,4 +1,4 @@
-import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
+import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import type { Recording } from "./recorder";
 
 export interface ExportInput {
@@ -35,10 +35,10 @@ async function save(url: string, filename: string): Promise<void> {
   await chrome.downloads.download({ url, filename, conflictAction: "uniquify", saveAs: false });
 }
 
-/** Saves report.md + screenshots + recording + raw snapshot into Downloads/pagemedic/<folder>/. */
+/** Saves report.md + screenshots + recording + raw snapshot into Downloads/bugadar/<folder>/. */
 export async function exportToDownloads(input: ExportInput): Promise<Exported> {
   const { folder, markdown, names } = buildExport(input);
-  const dir = `pagemedic/${folder}`;
+  const dir = `bugadar/${folder}`;
   const urls: string[] = [];
   const blobUrl = (b: Blob) => {
     const u = URL.createObjectURL(b);

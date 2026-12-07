@@ -1,4 +1,4 @@
-import { environmentLines, isProblem, problemRank as rank, type IssueDraft, type PageEvent, type PageSnapshot } from "@pagemedic/shared";
+import { environmentLines, isProblem, problemRank as rank, type IssueDraft, type PageEvent, type PageSnapshot } from "@bugadar/shared";
 
 function pathOf(url: string): string {
   try {

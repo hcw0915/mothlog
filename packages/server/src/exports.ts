@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type ReportLang, type Screenshot } from "@pagemedic/shared";
+import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type ReportLang, type Screenshot } from "@bugadar/shared";
 
 /** Writes report.md (+ screenshot, raw snapshot) into <dataDir>/exports/<folder>/. */
 export async function writeExport(

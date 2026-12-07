@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { CreatedIssue, IssueAttachments, IssueDraft } from "@pagemedic/shared";
+import type { CreatedIssue, IssueAttachments, IssueDraft } from "@bugadar/shared";
 
 /** Keeps a local copy of every filed report, including what trackers can't hold. */
 export async function archiveReport(

@@ -71,7 +71,7 @@ document.getElementById("submit").onclick = async () => {
 });
 await new Promise((r) => site.listen(SITE_PORT, "127.0.0.1", r));
 
-// ---- pagemedic server ----
+// ---- Bugadar server ----
 const work = mkdtempSync(path.join(tmpdir(), "pm-e2e-"));
 const cfgPath = path.join(work, "config.json");
 writeFileSync(cfgPath, JSON.stringify({
@@ -82,9 +82,9 @@ writeFileSync(cfgPath, JSON.stringify({
   llm: { type: "none" },
   trackers: { github: { repo: "acme/shop", token: "env:E2E_GH_TOKEN", apiBase: `http://127.0.0.1:${SITE_PORT}/gh` } },
 }));
-const server = spawn("pnpm", ["--silent", "--filter", "@pagemedic/server", "start"], {
+const server = spawn("pnpm", ["--silent", "--filter", "@bugadar/server", "start"], {
   cwd: root,
-  env: { ...process.env, PAGEMEDIC_CONFIG: cfgPath, E2E_GH_TOKEN: "gh-fake-token" },
+  env: { ...process.env, BUGADAR_CONFIG: cfgPath, E2E_GH_TOKEN: "gh-fake-token" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 let serverLog = "";
@@ -273,7 +273,7 @@ try {
   let exported = [];
   for (let i = 0; i < 40; i++) {
     await sleep(250);
-    const root = path.join(downloads, "pagemedic");
+    const root = path.join(downloads, "bugadar");
     try {
       const dirs = readdirSync(root);
       if (dirs.length) {
@@ -286,7 +286,7 @@ try {
       }
     } catch {}
   }
-  check(!!exportDir, `export saved files to Downloads/pagemedic/<folder>: ${exported.join(", ")}`);
+  check(!!exportDir, `export saved files to Downloads/bugadar/<folder>: ${exported.join(", ")}`);
   check(exported.includes("screenshot-1.png") && exported.includes("screenshot-2.png"), "both screenshots exported");
   if (recording) check(statSync(path.join(exportDir, "recording.webm")).size > 1000, "recording.webm exported and not empty");
   const md = readFileSync(path.join(exportDir, "report.md"), "utf8");

@@ -1,4 +1,4 @@
-# pagemedic
+# Bugadar
 
 A self-hosted Chrome side panel for triaging problems on live web pages.
 
@@ -14,7 +14,7 @@ While you look at a broken page you can, without leaving it:
 - **Report**: take screenshots, record the tab, get a prefilled report (steps,
   expected / actual, environment, evidence), then **export it as Markdown**:
   `report.md` + screenshots + `recording.webm` + the raw page snapshot, saved to
-  `Downloads/pagemedic/<date>_<title>/`. Optionally file it in
+  `Downloads/bugadar/<date>_<title>/`. Optionally file it in
   **Meegle / Feishu Project** or **GitHub Issues**.
 
 See [a sample report](examples/sample-report/report.md). Claude Code wrote it
@@ -30,7 +30,7 @@ Everything runs on your machine. The extension talks only to a small server on
 ```
 Chrome page ──(content script: console / fetch / XHR / errors / clicks)──┐
                                                                          ▼
-Side panel (Ask · Inspect · Report) ◀──bridge stream──▶ pagemedic server (127.0.0.1)
+Side panel (Ask · Inspect · Report) ◀──bridge stream──▶ Bugadar server (127.0.0.1)
                                                           ├─ knowledge base adapter (markdown folder | HTTP)
                                                           ├─ tracker adapters (Meegle | GitHub)
                                                           ├─ model provider (none | Claude API | …)
@@ -42,12 +42,12 @@ There are two ways to get AI help, and you can use either or both:
 | | MCP mode (default) | Side-panel model |
 |---|---|---|
 | Where you chat | Claude Code or Claude desktop | the side panel itself |
-| Credentials needed in pagemedic | none | an API key (or `ant auth login`) |
+| Credentials needed in Bugadar | none | an API key (or `ant auth login`) |
 | What the model can do | read the live page, take screenshots, search the knowledge base, draft and file issues (it asks you first) | answer about the page, draft issues |
 
 In **MCP mode** you use Claude in Anthropic's own app with your own account, and
-Claude reads the page you have open through the pagemedic tools.
-pagemedic never handles Claude.ai logins or session tokens, and it does not
+Claude reads the page you have open through the Bugadar tools.
+Bugadar never handles Claude.ai logins or session tokens, and it does not
 route requests through anyone's subscription.
 
 ## Quick start
@@ -64,12 +64,12 @@ pnpm server          # starts the local server on http://127.0.0.1:8787
 1. Open `chrome://extensions`, turn on **Developer mode**, click **Load
    unpacked**, and choose `packages/extension/dist`.
 2. The options page opens. Paste the server URL and token that `pnpm init-config` printed.
-3. Click the pagemedic toolbar icon on any page to open the side panel.
+3. Click the Bugadar toolbar icon on any page to open the side panel.
 
 ### Use it from Claude Code (no API key)
 
 ```bash
-claude mcp add --transport http pagemedic http://127.0.0.1:8787/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http bugadar http://127.0.0.1:8787/mcp --header "Authorization: Bearer <token>"
 ```
 
 Keep the side panel open on the page you are looking at, then ask Claude
@@ -97,9 +97,9 @@ and add it to `createLlm()`.
 
 **Start recording** records the inspected tab to WebM using Chrome's tab capture.
 No picker appears and no macOS permission is needed. Chrome only allows this
-after you invoke the extension on that page, so click the pagemedic toolbar icon
+after you invoke the extension on that page, so click the Bugadar toolbar icon
 on the page (or press **Alt+Shift+P**) before you press Start recording. If tab
-capture is not allowed, pagemedic falls back to the browser's screen-share
+capture is not allowed, Bugadar falls back to the browser's screen-share
 picker. On macOS that picker needs Screen Recording permission for Chrome.
 
 Exported reports list the events that happened during the recording, with
@@ -132,7 +132,7 @@ to read it from the environment instead of the file. See
   rebinding), rejects requests from web-page origins, and requires the token on
   every route except `/api/health`.
 - The extension only accepts a loopback server URL.
-- Before anything leaves the page, and again on the server, pagemedic redacts
+- Before anything leaves the page, and again on the server, Bugadar redacts
   sensitive query parameters (`token`, `key`, `session`, …), `Authorization` / `Cookie`
   values, JWTs, common API key formats, e-mail addresses, mainland China mobile numbers,
   ID numbers and card-like digit runs.
@@ -149,7 +149,7 @@ to read it from the environment instead of the file. See
 ```bash
 pnpm test          # unit tests (vitest)
 pnpm typecheck
-pnpm --filter @pagemedic/extension watch
+pnpm --filter @bugadar/extension watch
 CHROMIUM=/path/to/Chromium pnpm e2e   # real browser end-to-end run
 ```
 
@@ -180,21 +180,21 @@ MIT
 
 ## 中文说明
 
-pagemedic 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的问题。打开出问题的页面后，不用切换窗口就能：
+Bugadar 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的问题。打开出问题的页面后，不用切换窗口就能：
 
 - **排查**：查看这个页面的 Console 报错、未捕获的异常、失败的请求（包括状态码、响应内容、`x-request-id` 等追踪 ID），以及你的点击和跳转，全部按发生时间排列。**HTTP 200 但业务码不为 0**（例如 `{"code":10023,"msg":"库存不足"}`）的请求也会被标出来，这类问题在 DevTools 里看起来是成功的。
 - **提问**：搜索团队知识库（FAQ、运维手册、已知问题），或者跟模型讨论当前页面。
-- **报告**：截图、录影，自动生成草稿（复现步骤、预期和实际结果、环境、证据），**一键导出 Markdown**：`report.md`、截图、`recording.webm` 和页面原始资料，存到 `下载/pagemedic/<日期>_<标题>/`。报告里有一张「关键讯息」表，列出状态码、业务码和追踪 ID，还附上请求详情、错误堆栈，以及录影期间发生的事件。也可以选择建单到 Meegle / 飞书项目或 GitHub Issues。
+- **报告**：截图、录影，自动生成草稿（复现步骤、预期和实际结果、环境、证据），**一键导出 Markdown**：`report.md`、截图、`recording.webm` 和页面原始资料，存到 `下载/bugadar/<日期>_<标题>/`。报告里有一张「关键讯息」表，列出状态码、业务码和追踪 ID，还附上请求详情、错误堆栈，以及录影期间发生的事件。也可以选择建单到 Meegle / 飞书项目或 GitHub Issues。
 
 范例：[Claude Code 通过 MCP 生成的报告](examples/sample-report/report.md)。
 
-**录影**：先在要录的页面上点一下工具栏的 pagemedic 图标（或按 **Alt+Shift+P**），再按「开始录影」。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
+**录影**：先在要录的页面上点一下工具栏的 Bugadar 图标（或按 **Alt+Shift+P**），再按「开始录影」。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
 
 所有东西都跑在你自己的电脑上：扩展只连 `127.0.0.1` 上的本机服务，所有密钥都放在服务端，不需要上架商店。
 
 ### 两种使用 AI 的方式
 
-- **MCP 模式（默认，不需要 API key）**：在 Claude Code 或 Claude 桌面版里，用你自己的账号提问。Claude 会通过 pagemedic 的工具读取你当下打开的页面、截图、查知识库、导出 Markdown 报告（`export_report`），并且在你确认后帮你建单。pagemedic 不经手 Claude.ai 的登录或 token，也不会借用任何人的订阅额度。
+- **MCP 模式（默认，不需要 API key）**：在 Claude Code 或 Claude 桌面版里，用你自己的账号提问。Claude 会通过 Bugadar 的工具读取你当下打开的页面、截图、查知识库、导出 Markdown 报告（`export_report`），并且在你确认后帮你建单。Bugadar 不经手 Claude.ai 的登录或 token，也不会借用任何人的订阅额度。
 - **侧边栏内建模型（需要 API key）**：在 `config.local.json` 设置 `llm`（见上文），就能直接在侧边栏对话。以后要接其他模型，在 `packages/server/src/llm/` 新增一个 provider 就行。
 
 ### 快速开始

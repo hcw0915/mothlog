@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "pagemedic",
+  "name": "Bugadar",
   "version": "0.1.0",
-  "description": "Triage live web issues from a side panel: inspect the page, ask your knowledge base, file bug reports. Talks only to your own local pagemedic server.",
+  "description": "Triage live web issues from a side panel: inspect the page, ask your knowledge base, file bug reports. Talks only to your own local Bugadar server.",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
@@ -22,7 +22,7 @@
     "default_path": "sidepanel.html"
   },
   "action": {
-    "default_title": "pagemedic"
+    "default_title": "Bugadar"
   },
   "options_page": "options.html",
   "content_scripts": [
@@ -54,7 +54,7 @@
         "default": "Alt+Shift+P",
         "mac": "Alt+Shift+P"
       },
-      "description": "Open pagemedic on this page"
+      "description": "Open Bugadar on this page"
     }
   }
 }

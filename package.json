@@ -1,5 +1,5 @@
 {
-  "name": "pagemedic",
+  "name": "bugadar",
   "private": true,
   "version": "0.1.0",
   "description": "Self-hosted browser side panel for triaging live web issues: ask your knowledge base, inspect the current page, file bug reports.",
@@ -13,8 +13,8 @@
     "build": "pnpm -r build",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "server": "pnpm --filter @pagemedic/server start",
-    "init-config": "pnpm --filter @pagemedic/server init-config",
+    "server": "pnpm --filter @bugadar/server start",
+    "init-config": "pnpm --filter @bugadar/server init-config",
     "e2e": "node e2e/run.mjs"
   },
   "devDependencies": {

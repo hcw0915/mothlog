@@ -3,18 +3,18 @@
  * XHR and listens for errors, clicks and navigation, then hands each event to
  * the content script as a JSON string. Never throws into the page.
  */
-import { detectBizError, type PageEvent } from "@pagemedic/shared";
+import { detectBizError, type PageEvent } from "@bugadar/shared";
 import { EVENT_NAME, GLOBALS_REPLY, GLOBALS_REQUEST } from "./protocol";
 
 declare global {
   interface Window {
-    __pagemedicHooked?: boolean;
+    __bugadarHooked?: boolean;
   }
 }
 
 (() => {
-  if (window.__pagemedicHooked) return;
-  window.__pagemedicHooked = true;
+  if (window.__bugadarHooked) return;
+  window.__bugadarHooked = true;
 
   const TRACE_HEADERS = [
     "x-request-id",

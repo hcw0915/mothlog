@@ -1,4 +1,4 @@
-import type { CreatedIssue, IssueAttachments, IssueDraft } from "@pagemedic/shared";
+import type { CreatedIssue, IssueAttachments, IssueDraft } from "@bugadar/shared";
 import type { Config } from "../config.js";
 import { GithubTracker } from "./github.js";
 import { MeegleTracker } from "./meegle.js";

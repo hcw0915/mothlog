@@ -1,4 +1,4 @@
-import type { ChatMessage, CreatedIssue, IssueDraft, KbHit, PageSnapshot, Screenshot } from "@pagemedic/shared";
+import type { ChatMessage, CreatedIssue, IssueDraft, KbHit, PageSnapshot, Screenshot } from "@bugadar/shared";
 import { isLoopback, type Settings } from "./settings";
 import { readSse } from "./sse";
 

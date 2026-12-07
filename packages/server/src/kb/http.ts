@@ -1,4 +1,4 @@
-import type { KbHit } from "@pagemedic/shared";
+import type { KbHit } from "@bugadar/shared";
 import { secret } from "../config.js";
 import type { KnowledgeBase } from "./index.js";
 

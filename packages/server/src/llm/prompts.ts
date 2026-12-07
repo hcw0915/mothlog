@@ -1,7 +1,7 @@
-import { formatSnapshot, type KbHit, type PageSnapshot } from "@pagemedic/shared";
+import { formatSnapshot, type KbHit, type PageSnapshot } from "@bugadar/shared";
 
 // Kept byte-stable so prompt caching can reuse it across requests.
-export const CHAT_SYSTEM = `You are pagemedic, an assistant that helps people triage problems on live web pages.
+export const CHAT_SYSTEM = `You are Bugadar, an assistant that helps people triage problems on live web pages.
 
 You are given, when available:
 - <page_snapshot>: the page URL, environment, what is on screen, and a timeline of console messages, uncaught errors and network requests captured in the user's browser. Secrets and personal data have been redacted.

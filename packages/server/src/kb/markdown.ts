@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import type { KbHit } from "@pagemedic/shared";
+import type { KbHit } from "@bugadar/shared";
 import type { KnowledgeBase } from "./index.js";
 import { tokenize } from "./tokenize.js";
 

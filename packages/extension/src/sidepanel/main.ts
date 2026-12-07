@@ -1,4 +1,4 @@
-import { formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
+import { formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { t } from "../i18n";
@@ -95,7 +95,7 @@ function applyInfo() {
   $("r-draft-ai").hidden = !hasModel;
   for (const el of document.querySelectorAll<HTMLElement>(".model-only")) el.hidden = !hasModel;
   const s = api.settings;
-  $("mcp-cmd").textContent = `claude mcp add --transport http pagemedic ${s.serverUrl}/mcp --header "Authorization: Bearer ${s.token}"`;
+  $("mcp-cmd").textContent = `claude mcp add --transport http bugadar ${s.serverUrl}/mcp --header "Authorization: Bearer ${s.token}"`;
   const sel = $<HTMLSelectElement>("r-tracker");
   sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
   $("r-tracker-row").hidden = info.trackers.length === 0;

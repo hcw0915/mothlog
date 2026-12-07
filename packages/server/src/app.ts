@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono, type Context, type Next } from "hono";
 import { streamSSE } from "hono/streaming";
-import { redactDeep, type BridgeReply, type ChatMessage, type IssueDraft, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
+import { redactDeep, type BridgeReply, type ChatMessage, type IssueDraft, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import { z } from "zod";
 import { heuristicDraft } from "./drafting.js";
 import { buildMcpServer } from "./mcp.js";
@@ -74,7 +74,7 @@ export function buildApp(s: Services): Hono {
     await next();
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true, name: "pagemedic" }));
+  app.get("/api/health", (c) => c.json({ ok: true, name: "bugadar" }));
 
   app.get("/api/config", (c) =>
     c.json({
@@ -114,7 +114,7 @@ export function buildApp(s: Services): Hono {
 
   app.post("/api/chat", async (c) => {
     if (!s.llm) {
-      return c.json({ error: "No model is configured for the side panel. Use pagemedic from Claude Code / Claude desktop over MCP, or set llm in config." }, 400);
+      return c.json({ error: "No model is configured for the side panel. Use Bugadar from Claude Code / Claude desktop over MCP, or set llm in config." }, 400);
     }
     const body = ChatBody.parse(await c.req.json());
     const llm = s.llm;

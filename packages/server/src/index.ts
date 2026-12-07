@@ -10,7 +10,7 @@ const { host, port } = config.server;
 
 serve({ fetch: app.fetch, hostname: host, port }, () => {
   const base = `http://127.0.0.1:${port}`;
-  console.log(`pagemedic server on ${base}`);
+  console.log(`Bugadar server on ${base}`);
   console.log(`  knowledge base: ${services.kb.kind}`);
   console.log(`  side-panel model: ${services.llm ? services.llm.label : "none (use MCP from Claude Code / Claude desktop)"}`);
   console.log(`  trackers: ${[...services.trackers.keys()].join(", ") || "none"}`);

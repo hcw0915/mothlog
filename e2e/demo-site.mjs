@@ -1,4 +1,4 @@
-// A small "shop" page that misbehaves on purpose, for trying pagemedic by hand:
+// A small "shop" page that misbehaves on purpose, for trying Bugadar by hand:
 //   node e2e/demo-site.mjs   → http://127.0.0.1:5179/
 import { createServer } from "node:http";
 

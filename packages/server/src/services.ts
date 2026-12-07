@@ -1,4 +1,4 @@
-import { redactDeep, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@pagemedic/shared";
+import { redactDeep, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@bugadar/shared";
 import { Bridge } from "./bridge.js";
 import { resolvePath, type Config } from "./config.js";
 import { createKb, type KnowledgeBase } from "./kb/index.js";

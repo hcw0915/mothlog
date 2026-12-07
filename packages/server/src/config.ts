@@ -121,7 +121,7 @@ export function resolvePath(p: string): string {
   return path.isAbsolute(p) ? p : path.join(REPO_ROOT, p);
 }
 
-export function loadConfig(file = process.env.PAGEMEDIC_CONFIG ?? DEFAULT_CONFIG_PATH): Config {
+export function loadConfig(file = process.env.BUGADAR_CONFIG ?? DEFAULT_CONFIG_PATH): Config {
   if (!existsSync(file)) {
     throw new Error(`No config at ${file}. Run \`pnpm init-config\` first.`);
   }

@@ -3,7 +3,7 @@
     "github": {
       "repo": "your-name/your-repo",
       "token": "env:GITHUB_TOKEN",
-      "labels": ["bug", "from-pagemedic"]
+      "labels": ["bug", "from-bugadar"]
     },
     "meegle": {
       "baseUrl": "https://project.feishu.cn",

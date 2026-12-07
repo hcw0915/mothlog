@@ -1,4 +1,4 @@
-import type { PageSnapshot, Screenshot } from "@pagemedic/shared";
+import type { PageSnapshot, Screenshot } from "@bugadar/shared";
 import type { SnapshotRequest } from "./protocol";
 
 /**
@@ -24,7 +24,7 @@ function inspectable(url: string | undefined): boolean {
 export async function takeSnapshot(appInfo: SnapshotRequest["appInfo"]): Promise<PageSnapshot> {
   const tab = await activeTab();
   if (!inspectable(tab.url)) throw new Error("This tab cannot be inspected (only http/https pages).");
-  const msg: SnapshotRequest = { type: "pagemedic/snapshot", appInfo };
+  const msg: SnapshotRequest = { type: "bugadar/snapshot", appInfo };
   const ask = async () => (await chrome.tabs.sendMessage(tab.id!, msg)) as { ok: boolean; snapshot?: PageSnapshot; error?: string } | undefined;
   let res: Awaited<ReturnType<typeof ask>>;
   try {

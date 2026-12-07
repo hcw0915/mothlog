@@ -1,4 +1,4 @@
-import { draftToMarkdown, formatSnapshot, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@pagemedic/shared";
+import { draftToMarkdown, formatSnapshot, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@bugadar/shared";
 import { secret, type MeegleConfig } from "../config.js";
 import type { Tracker } from "./index.js";
 

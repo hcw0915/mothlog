@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { CreatedIssue, IssueDraft } from "@pagemedic/shared";
+import type { CreatedIssue, IssueDraft } from "@bugadar/shared";
 import { buildApp } from "../src/app";
 import { ConfigSchema } from "../src/config";
 import { MarkdownKb } from "../src/kb/markdown";
@@ -145,7 +145,7 @@ describe("mcp", () => {
   it("lists the tools", async () => {
     const { req } = setup();
     const init = await rpc(req, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
-    expect(init.result.serverInfo.name).toBe("pagemedic");
+    expect(init.result.serverInfo.name).toBe("bugadar");
     const { result } = await rpc(req, "tools/list", {});
     expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_issue", "draft_issue", "export_report", "get_page_snapshot", "get_screenshot", "search_knowledge_base"]);
   });
@@ -154,7 +154,7 @@ describe("mcp", () => {
     const { req } = setup();
     const { result } = await rpc(req, "tools/call", { name: "get_page_snapshot", arguments: {} });
     expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain("Open the pagemedic side panel");
+    expect(result.content[0].text).toContain("Open the Bugadar side panel");
   });
 
   it("reads the live page through the bridge", async () => {

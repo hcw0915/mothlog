@@ -2,17 +2,17 @@
  * Isolated-world content script: keeps a redacted ring buffer of page events
  * and builds a PageSnapshot when the side panel asks for one.
  */
-import { redactDeep, type PageEvent, type PageSnapshot } from "@pagemedic/shared";
+import { redactDeep, type PageEvent, type PageSnapshot } from "@bugadar/shared";
 import { EVENT_NAME, GLOBALS_REPLY, GLOBALS_REQUEST, type SnapshotRequest } from "./protocol";
 
 declare global {
   interface Window {
-    __pagemedicContent?: boolean;
+    __bugadarContent?: boolean;
   }
 }
 
-if (!window.__pagemedicContent) {
-  window.__pagemedicContent = true;
+if (!window.__bugadarContent) {
+  window.__bugadarContent = true;
 
   const MAX_EVENTS = 1000;
   const events: PageEvent[] = [{ kind: "navigation", time: Date.now(), url: location.href }];
@@ -66,7 +66,7 @@ if (!window.__pagemedicContent) {
     });
 
   chrome.runtime.onMessage.addListener((msg: SnapshotRequest, _sender, sendResponse) => {
-    if (msg?.type !== "pagemedic/snapshot") return false;
+    if (msg?.type !== "bugadar/snapshot") return false;
     (async () => {
       const appInfo: Record<string, string> = {};
       for (const name of msg.appInfo.meta) {

@@ -20,7 +20,7 @@ importers:
 
   packages/extension:
     dependencies:
-      '@pagemedic/shared':
+      '@bugadar/shared':
         specifier: workspace:*
         version: link:../shared
     devDependencies:
@@ -36,15 +36,15 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.17.0
         version: 1.17.0(zod@4.6.7)
+      '@bugadar/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@hono/node-server':
         specifier: ^2.1.11
         version: 2.1.11(hono@4.13.23)
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
-      '@pagemedic/shared':
-        specifier: workspace:*
-        version: link:../shared
       hono:
         specifier: ^4.13.23
         version: 4.13.23
