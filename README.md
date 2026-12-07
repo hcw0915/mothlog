@@ -218,4 +218,4 @@ pnpm check
 
 逐项检查：设定档、本机服务、token、侧边栏、MCP 端点、Claude Code 注册、Claude 最近一次调用。哪项坏了就给出修法。（不叫 `pnpm doctor`，因为那是 pnpm 内建命令。）
 
-MCP 模式下 Claude 只在 Claude Code 里回答；侧边栏的提问框只查知识库，并提供「复制给 Claude Code」。
+没填 API key（MCP 模式）时，提问页没有对话框：Claude 在 Claude Code 里回答，页面上列出可以直接复制的问法，另有一个搜知识库的框。在设定里填了 Anthropic API key，提问页才会变成和 Claude 的对话框。

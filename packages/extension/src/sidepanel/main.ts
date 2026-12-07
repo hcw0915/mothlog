@@ -29,8 +29,15 @@ function labels() {
   text("tab-report", t("tabReport"));
   text("setup-text", t("notConfigured"));
   text("setup-open", t("openOptions"));
-  $<HTMLTextAreaElement>("ask-input").placeholder = t(info && !info.llm ? "askPlaceholderKb" : "askPlaceholder");
+  $<HTMLTextAreaElement>("ask-input").placeholder = t("askPlaceholder");
   text("ask-send", t("send"));
+  text("g-title", t("gTitle"));
+  text("g-text", t("gText"));
+  text("g-key", t("gKey"));
+  text("kb-title", t("kbTitle"));
+  $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
+  text("kb-send", t("search"));
+  renderPrompts();
   text("ask-page-label", t("attachPage"));
   text("ask-shot-label", t("attachShot"));
   text("ask-hint-text", `${t("kbOnlyHint")} ${t("newSession")}`);
@@ -115,8 +122,11 @@ async function connect() {
 function applyInfo() {
   if (!info || !api) return;
   const hasModel = !!info.llm;
+  // without a key the panel cannot ask Claude: show how to ask it in Claude Code instead of a chat box
   $("ask-hint").hidden = hasModel;
-  $<HTMLTextAreaElement>("ask-input").placeholder = t(hasModel ? "askPlaceholder" : "askPlaceholderKb");
+  $("mcp-mode").hidden = hasModel;
+  $("chat").hidden = !hasModel;
+  $("ask-form").hidden = !hasModel;
   $("r-draft-ai").hidden = !hasModel;
   for (const el of document.querySelectorAll<HTMLElement>(".model-only")) el.hidden = !hasModel;
   const s = api.settings;
@@ -237,7 +247,7 @@ function addMessage(role: "user" | "assistant" | "error", content = ""): HTMLDiv
   return div;
 }
 
-function addKb(hits: KbHit[]) {
+function addKb(hits: KbHit[], into: HTMLElement = $("chat")) {
   const box = document.createElement("div");
   box.className = "kb";
   const h = document.createElement("h4");
@@ -262,30 +272,38 @@ function addKb(hits: KbHit[]) {
     d.append(s, src, body);
     box.append(d);
   }
-  $("chat").append(box);
+  into.append(box);
   box.scrollIntoView({ block: "end" });
+}
+
+function renderPrompts() {
+  $("g-prompts").replaceChildren(
+    ...(["gP1", "gP2", "gP3"] as const).map((k) => {
+      const li = document.createElement("li");
+      const span = Object.assign(document.createElement("span"), { textContent: t(k) });
+      const b = Object.assign(document.createElement("button"), { className: "small", textContent: t("copy") });
+      b.addEventListener("click", () => void navigator.clipboard.writeText(t(k)).then(() => (b.textContent = t("copied"))));
+      li.append(span, b);
+      return li;
+    }),
+  );
+}
+
+async function searchKb(q: string) {
+  if (!api) return;
+  const out = $("kb-results");
+  try {
+    out.replaceChildren();
+    addKb(await api.searchKb(q), out);
+  } catch (e) {
+    out.textContent = (e as Error).message;
+  }
 }
 
 async function ask(question: string) {
   if (!api || !info) return;
   addMessage("user", question);
-  if (!info.llm) {
-    try {
-      addKb(await api.searchKb(question));
-      // MCP mode: Claude can only be asked from Claude Code, so hand the question over
-      const note = addMessage("assistant");
-      note.append(Object.assign(document.createElement("p"), { className: "muted", textContent: t("askViaClaude") }));
-      const tab = await activeTab().catch(() => undefined);
-      const prompt = t("claudePrompt", { title: tab?.title || tab?.url || "", q: question });
-      note.append(Object.assign(document.createElement("pre"), { className: "prompt", textContent: prompt }));
-      const copy = Object.assign(document.createElement("button"), { className: "primary", textContent: t("copyForClaude") });
-      copy.addEventListener("click", () => void navigator.clipboard.writeText(prompt).then(() => (copy.textContent = t("copied"))));
-      note.append(copy);
-    } catch (e) {
-      addMessage("error", (e as Error).message);
-    }
-    return;
-  }
+  if (!info.llm) return; // no chat box without a model (see applyInfo)
   history.push({ role: "user", content: question });
   const withPage = $<HTMLInputElement>("ask-page").checked;
   const withShot = $<HTMLInputElement>("ask-shot").checked;
@@ -701,6 +719,11 @@ $("ask-form").addEventListener("submit", (ev) => {
   if (!q) return;
   input.value = "";
   void ask(q);
+});
+$("kb-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const q = $<HTMLInputElement>("kb-input").value.trim();
+  if (q) void searchKb(q);
 });
 $("ask-input").addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {

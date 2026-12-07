@@ -244,10 +244,12 @@ try {
   writeFileSync(path.join(shotDir, "panel-inspect.png"), Buffer.from((await panel.send("Page.captureScreenshot")).data, "base64"));
 
   await panel.eval(`document.getElementById("tab-ask").click()`);
-  await panel.eval(`(() => { const i = document.getElementById("ask-input"); i.value = "上传图片 413 是什么意思"; document.getElementById("ask-form").requestSubmit(); })()`);
+  check(await panel.eval(`document.getElementById("ask-form").hidden && document.getElementById("chat").hidden`), "no API key: no chat box in the panel");
+  check((await panel.eval(`document.getElementById("g-prompts").children.length`)) === 3, "no API key: shows prompts to paste into Claude Code");
+  await panel.eval(`(() => { document.getElementById("kb-input").value = "上传图片 413 是什么意思"; document.getElementById("kb-form").requestSubmit(); })()`);
   await sleep(600);
-  const askText = await panel.eval(`document.getElementById("chat").innerText`);
-  check(askText.includes("为什么上传图片失败（413）"), "Ask tab (no model) shows knowledge base hits");
+  const askText = await panel.eval(`document.getElementById("kb-results").innerText`);
+  check(askText.includes("为什么上传图片失败（413）"), "knowledge base search shows hits");
   check(!(await panel.eval(`document.getElementById("ask-hint").hidden`)), "Ask tab shows the MCP setup hint when no model is set");
   writeFileSync(path.join(shotDir, "panel-ask.png"), Buffer.from((await panel.send("Page.captureScreenshot")).data, "base64"));
 

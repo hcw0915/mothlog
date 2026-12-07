@@ -137,3 +137,11 @@ details.auto[open] > summary { margin-bottom: 6px; }
 details.auto > summary { cursor: pointer; font-size: 13px; }
 details.auto > .field { margin-top: 8px; }
 .msg pre.prompt { white-space: pre-wrap; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
+.mcp-mode { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.mcp-mode[hidden] { display: none; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.card h3 { margin: 0; font-size: 14px; }
+.prompts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.prompts li { display: flex; gap: 8px; align-items: center; background: var(--soft); border-radius: 6px; padding: 6px 8px; }
+.prompts li span { flex: 1; }
+#kb-results { display: flex; flex-direction: column; gap: 6px; }

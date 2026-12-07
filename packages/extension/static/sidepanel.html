@@ -32,6 +32,23 @@
           <button id="mcp-copy" class="small"></button>
         </div>
       </details>
+      <!-- no API key (MCP mode): Claude answers in Claude Code, so no chat box here -->
+      <div id="mcp-mode" class="mcp-mode" hidden>
+        <section class="card">
+          <h3 id="g-title"></h3>
+          <p id="g-text" class="muted small-text"></p>
+          <ul id="g-prompts" class="prompts"></ul>
+          <p id="g-key" class="muted small-text"></p>
+        </section>
+        <section class="card">
+          <h3 id="kb-title"></h3>
+          <form id="kb-form" class="row">
+            <input id="kb-input" class="grow" />
+            <button type="submit" id="kb-send"></button>
+          </form>
+          <div id="kb-results"></div>
+        </section>
+      </div>
       <div id="chat" class="chat" aria-live="polite"></div>
       <form id="ask-form" class="composer">
         <textarea id="ask-input" rows="3"></textarea>
