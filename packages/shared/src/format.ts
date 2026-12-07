@@ -25,8 +25,10 @@ export function formatEvent(e: PageEvent, base: number): string {
       const ids = e.traceIds ? ` ids=${JSON.stringify(e.traceIds)}` : "";
       const err = e.error ? ` error=${clip(e.error, 120)}` : "";
       const biz = e.bizCode ? ` biz_code=${e.bizCode}${e.bizMessage ? ` biz_msg=${clip(e.bizMessage, 160)}` : ""}` : "";
-      const body = e.bodySnippet ? `\n    body: ${clip(e.bodySnippet, 300)}` : "";
-      return `${at} ${e.via} ${e.method} ${clip(e.url, 200)} → ${e.status || "FAILED"} (${Math.round(e.durationMs)}ms)${biz}${ids}${err}${body}`;
+      const bad = e.status === 0 || e.status >= 400 || !!e.bizCode;
+      const sent = e.requestBody ? `\n    sent: ${clip(e.requestBody, bad ? 300 : 160)}` : "";
+      const body = e.bodySnippet ? `\n    body: ${clip(e.bodySnippet, bad ? 300 : 160)}` : "";
+      return `${at} ${e.via} ${e.method} ${clip(e.url, 200)} → ${e.status || "FAILED"} (${Math.round(e.durationMs)}ms)${biz}${ids}${err}${sent}${body}`;
     }
     case "navigation":
       return `${at} navigated to ${clip(e.url, 200)}`;

@@ -14,6 +14,9 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED]"],
   // Common key prefixes (Anthropic, OpenAI-style, GitHub, Slack, AWS)
   [/\b(sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g, "[REDACTED_KEY]"],
+  // secrets inside JSON or form bodies: "password":"…", token=…
+  [/("(?:password|passwd|pwd|pass|token|access_?token|refresh_?token|id_?token|secret|client_?secret|api_?key|apikey|authorization|cookie|session_?id|sessionid|ticket|credential)"\s*:\s*)"[^"]*"/gi, '$1"REDACTED"'],
+  [/(\b(?:password|passwd|pwd|token|access_token|refresh_token|secret|api_key|apikey|session_?id|ticket)=)[^&#\s"]+/gi, "$1REDACTED"],
   // e-mail addresses
   [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]"],
   // mainland China mobile numbers

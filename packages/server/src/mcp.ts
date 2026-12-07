@@ -21,7 +21,7 @@ export function buildMcpServer(s: Services): McpServer {
       instructions:
         "Bugadar reads the web page the user has open in Chrome (via the Bugadar side panel). " +
         "Use get_page_snapshot first to see the URL, environment, on-screen outline and the recent console/network timeline; " +
-        "use get_screenshot to see the page. Search the team knowledge base with search_knowledge_base before diagnosing. " +
+        "use get_screenshot to see the page. When requests succeed but the page is still wrong, use get_request_details to read the full request and response and compare them with what is on screen (data bug vs front-end logic bug). Search the team knowledge base with search_knowledge_base before diagnosing. " +
         "To write up a problem: call draft_issue for a prefilled draft, improve it, then export_report to save a Markdown report (key messages, error codes, trace ids, screenshot) on this machine. " +
         "Only call create_issue (filing in a tracker) after the user has seen and confirmed the draft.",
     },
@@ -40,6 +40,49 @@ export function buildMcpServer(s: Services): McpServer {
       try {
         const snap = redactDeep(await s.bridge.snapshot());
         return text(formatSnapshot(snap, { maxEvents: max_events ?? 120 }));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_request_details",
+    {
+      title: "Get full request and response",
+      description:
+        "Full request payload and response body (redacted) of the page's network requests whose URL contains `match`, newest first. " +
+        "Use it when the API answered 200 but the page looks wrong: compare what the API returned with what get_page_snapshot says is on screen, to tell a data bug from a front-end logic bug.",
+      inputSchema: {
+        match: z.string().min(1).describe("Part of the URL, e.g. /api/orders or coupon"),
+        limit: z.number().int().min(1).max(20).optional().describe("How many matching requests (default 5)."),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ match, limit }) => {
+      try {
+        const snap = redactDeep(await s.bridge.snapshot());
+        const hits = snap.events
+          .filter((e): e is Extract<typeof e, { kind: "request" }> => e.kind === "request" && e.url.toLowerCase().includes(match.toLowerCase()))
+          .slice(-(limit ?? 5))
+          .reverse();
+        if (!hits.length) return text(`No request whose URL contains "${match}" in the captured timeline.`);
+        return text(
+          hits
+            .map((e) =>
+              [
+                `${e.method} ${e.url} → ${e.status || "FAILED"} (${Math.round(e.durationMs)}ms) at ${new Date(e.time).toISOString()}`,
+                e.bizCode ? `business code: ${e.bizCode} ${e.bizMessage ?? ""}` : "",
+                e.traceIds ? `trace ids: ${JSON.stringify(e.traceIds)}` : "",
+                e.error ? `error: ${e.error}` : "",
+                `request body:\n${e.requestBody ?? "(none captured)"}`,
+                `response body:\n${e.bodySnippet ?? "(not captured: binary, streaming or too large)"}`,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+            )
+            .join("\n\n---\n\n"),
+        );
       } catch (e) {
         return fail(e);
       }

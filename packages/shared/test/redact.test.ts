@@ -33,3 +33,14 @@ describe("redact", () => {
     expect(out.list[0]).toBe("[REDACTED_EMAIL]");
   });
 });
+
+describe("redact bodies", () => {
+  it("masks secrets inside JSON and form bodies but keeps business fields", () => {
+    const json = redactText('{"user":"a","password":"hunter2","access_token":"abc","code":"10023","total":499}');
+    expect(json).toContain('"password":"REDACTED"');
+    expect(json).toContain('"access_token":"REDACTED"');
+    expect(json).toContain('"code":"10023"');
+    expect(json).toContain('"total":499');
+    expect(redactText("user=a&password=hunter2&page=2")).toBe("user=a&password=REDACTED&page=2");
+  });
+});

@@ -1,3 +1,5 @@
+import type { Composer } from "./devtools-overlay";
+
 export interface Recording {
   blob: Blob;
   startedAt: number;
@@ -13,6 +15,7 @@ export interface Recording {
 export class Recorder {
   private media?: MediaRecorder;
   private stream?: MediaStream;
+  private composer?: Composer;
   private chunks: Blob[] = [];
   private startedAt = 0;
   private done?: (r: Recording) => void;
@@ -31,7 +34,7 @@ export class Recorder {
     const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
     return navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId, maxFrameRate: 15 } } as MediaTrackConstraints,
+      video: { mandatory: { chromeMediaSource: "tab", chromeMediaSourceId: streamId, maxFrameRate: 15, maxWidth: 1920, maxHeight: 1080 } } as MediaTrackConstraints,
     });
   }
 
@@ -50,7 +53,7 @@ export class Recorder {
    *   ("CreateWebModalDialogViews without a manager"), so only pages opened as
    *   a normal tab may fall back to it.
    */
-  async start(tabId: number, allowPicker: boolean): Promise<"tab" | "picker"> {
+  async start(tabId: number, allowPicker: boolean, compose?: (source: MediaStream, startedAt: number) => Promise<Composer>): Promise<"tab" | "picker"> {
     if (this.recording) throw new Error("Already recording");
     let via: "tab" | "picker" = "tab";
     try {
@@ -66,14 +69,19 @@ export class Recorder {
         throw e;
       }
     }
+    this.startedAt = Date.now();
+    this.composer = compose ? await compose(this.stream, this.startedAt) : undefined;
+    const recorded = this.composer?.stream ?? this.stream;
     const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
     this.chunks = [];
-    this.media = new MediaRecorder(this.stream, mimeType ? { mimeType, videoBitsPerSecond: 2_500_000 } : undefined);
+    this.media = new MediaRecorder(recorded, mimeType ? { mimeType, videoBitsPerSecond: 2_500_000 } : undefined);
     this.media.ondataavailable = (e) => {
       if (e.data.size) this.chunks.push(e.data);
     };
     this.finished = new Promise<Recording>((resolve) => (this.done = resolve));
     this.media.onstop = () => {
+      this.composer?.stop();
+      this.composer = undefined;
       for (const t of this.stream?.getTracks() ?? []) t.stop();
       const rec: Recording = { blob: new Blob(this.chunks, { type: "video/webm" }), startedAt: this.startedAt, endedAt: Date.now(), mimeType: mimeType || "video/webm" };
       this.done?.(rec);
@@ -81,7 +89,6 @@ export class Recorder {
     };
     // user pressed the browser's own "Stop sharing"
     for (const t of this.stream.getVideoTracks()) t.addEventListener("ended", () => this.media?.state === "recording" && this.media.stop());
-    this.startedAt = Date.now();
     this.media.start(1000);
     return via;
   }

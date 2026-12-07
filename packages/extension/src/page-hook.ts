@@ -85,23 +85,39 @@ declare global {
   });
 
   const MAX_JSON = 256 * 1024;
-  /** Attach the body for failures, and look for business error codes in JSON. */
-  const withBody = <E extends Extract<PageEvent, { kind: "request" }>>(ev: E, status: number, text: string): E => {
+  /** Attach the response body (any status: wrong data in a 200 is a bug too) and look for business error codes in JSON. */
+  const withBody = <E extends Extract<PageEvent, { kind: "request" }>>(ev: E, _status: number, text: string): E => {
     const out = { ...ev };
-    if (status >= 400) out.bodySnippet = text.slice(0, 2000);
+    out.bodySnippet = text.slice(0, 4000);
     if (text.length <= MAX_JSON && /^\s*\{/.test(text)) {
       try {
         const biz = detectBizError(JSON.parse(text));
         if (biz) {
           out.bizCode = biz.code.slice(0, 80);
           out.bizMessage = biz.message;
-          out.bodySnippet ??= text.slice(0, 2000);
         }
       } catch {
         /* not JSON */
       }
     }
     return out;
+  };
+
+  /** What the page sent: strings, form data and URL params; not files or binary. */
+  const bodyText = (body: unknown): string | undefined => {
+    try {
+      if (body == null) return undefined;
+      if (typeof body === "string") return body.slice(0, 2000);
+      if (body instanceof URLSearchParams) return body.toString().slice(0, 2000);
+      if (body instanceof FormData) {
+        const parts: string[] = [];
+        body.forEach((v, k) => parts.push(`${k}=${typeof v === "string" ? v : `[file ${(v as File).name}]`}`));
+        return parts.join("&").slice(0, 2000);
+      }
+    } catch {
+      /* unreadable */
+    }
+    return undefined;
   };
 
   const traceIds = (get: (name: string) => string | null) => {
@@ -121,12 +137,14 @@ declare global {
       const time = Date.now();
       const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
       const url = input instanceof Request ? input.url : String(input);
+      const requestBody = bodyText(init?.body);
       try {
         const res = await origFetch.call(this, input as RequestInfo, init);
-        const ev: PageEvent = { kind: "request", via: "fetch", time, method, url: res.url || url, status: res.status, durationMs: performance.now() - start, traceIds: traceIds((n) => res.headers.get(n)) };
-        const json = /json/i.test(res.headers.get("content-type") ?? "");
+        const ev: PageEvent = { kind: "request", via: "fetch", time, method, url: res.url || url, status: res.status, durationMs: performance.now() - start, traceIds: traceIds((n) => res.headers.get(n)), requestBody };
+        const type = res.headers.get("content-type") ?? "";
+        const textual = (!type || /json|text\/(plain|html)|xml|javascript/i.test(type)) && !/event-stream/i.test(type);
         const len = Number(res.headers.get("content-length") ?? "0");
-        if (res.status >= 400 || (json && len <= MAX_JSON)) {
+        if (res.status >= 400 || (textual && len <= MAX_JSON)) {
           res
             .clone()
             .text()
@@ -137,7 +155,7 @@ declare global {
         }
         return res;
       } catch (err) {
-        emit({ kind: "request", via: "fetch", time, method, url, status: 0, durationMs: performance.now() - start, error: str(err).slice(0, 500) });
+        emit({ kind: "request", via: "fetch", time, method, url, status: 0, durationMs: performance.now() - start, error: str(err).slice(0, 500), requestBody });
         throw err;
       }
     };
@@ -147,7 +165,7 @@ declare global {
   const XHR = XMLHttpRequest.prototype;
   const origOpen = XHR.open;
   const origSend = XHR.send;
-  const meta = new WeakMap<XMLHttpRequest, { method: string; url: string; start: number; time: number }>();
+  const meta = new WeakMap<XMLHttpRequest, { method: string; url: string; start: number; time: number; body?: string }>();
   XHR.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
     meta.set(this, { method: String(method).toUpperCase(), url: String(url), start: 0, time: 0 });
     // eslint-disable-next-line prefer-rest-params
@@ -158,6 +176,7 @@ declare global {
     if (m) {
       m.start = performance.now();
       m.time = Date.now();
+      m.body = bodyText(body);
       this.addEventListener("loadend", () => {
         let ids: Record<string, string> | undefined;
         try {
@@ -165,7 +184,7 @@ declare global {
         } catch {
           ids = undefined;
         }
-        const ev: Extract<PageEvent, { kind: "request" }> = { kind: "request", via: "xhr", time: m.time, method: m.method, url: this.responseURL || m.url, status: this.status, durationMs: performance.now() - m.start, traceIds: ids, error: this.status === 0 ? "network error or aborted" : undefined };
+        const ev: Extract<PageEvent, { kind: "request" }> = { kind: "request", via: "xhr", time: m.time, method: m.method, url: this.responseURL || m.url, status: this.status, durationMs: performance.now() - m.start, traceIds: ids, error: this.status === 0 ? "network error or aborted" : undefined, requestBody: m.body };
         let text: string | undefined;
         try {
           if (this.responseType === "" || this.responseType === "text") text = String(this.responseText ?? "");

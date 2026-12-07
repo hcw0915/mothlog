@@ -45,10 +45,14 @@
         <button id="inspect-copy"></button>
         <span id="inspect-meta" class="muted grow"></span>
       </div>
-      <h3 id="h-problems"></h3>
-      <ul id="problems" class="events"></ul>
-      <h3 id="h-timeline"></h3>
-      <ul id="timeline" class="events"></ul>
+      <div id="i-summary" class="chips"></div>
+      <div id="i-filter" class="seg" role="tablist">
+        <button data-f="problems" id="f-problems" aria-selected="true"></button>
+        <button data-f="network" id="f-network" aria-selected="false"></button>
+        <button data-f="console" id="f-console" aria-selected="false"></button>
+        <button data-f="all" id="f-all" aria-selected="false"></button>
+      </div>
+      <ul id="events" class="rows"></ul>
     </section>
 
     <section id="pane-report" class="pane" hidden>
@@ -64,6 +68,9 @@
         <button id="m-shot"></button>
         <button id="m-rec"></button>
         <span id="m-status" class="muted grow"></span>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="m-rec-full" checked /> <span id="m-rec-full-label"></span></label>
       </div>
       <div id="m-gallery" class="gallery"></div>
       <div id="m-recording" class="recording" hidden>

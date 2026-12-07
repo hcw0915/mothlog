@@ -13,7 +13,10 @@ export type PageEvent =
       durationMs: number;
       /** Correlation headers found on the response (x-request-id, traceparent, …). */
       traceIds?: Record<string, string>;
-      /** First bytes of the response body, only kept for failed requests. */
+      /** Request payload (text/JSON/form), first 2 KB, redacted. */
+      requestBody?: string;
+      /** Response body (JSON/text), first 4 KB, redacted. Kept for successful
+       *  requests too: a 200 with the wrong data is a bug as well. */
       bodySnippet?: string;
       error?: string;
       /** Application-level error found in a JSON body, e.g. HTTP 200 with {"code": 10023}. */

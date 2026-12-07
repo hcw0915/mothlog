@@ -147,7 +147,7 @@ describe("mcp", () => {
     const init = await rpc(req, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     expect(init.result.serverInfo.name).toBe("bugadar");
     const { result } = await rpc(req, "tools/list", {});
-    expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_issue", "draft_issue", "export_report", "get_page_snapshot", "get_screenshot", "search_knowledge_base"]);
+    expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_issue", "draft_issue", "export_report", "get_page_snapshot", "get_request_details", "get_screenshot", "search_knowledge_base"]);
   });
 
   it("explains when no browser is connected", async () => {
@@ -166,6 +166,21 @@ describe("mcp", () => {
     expect(shot.result.content[0]).toMatchObject({ type: "image", mimeType: "image/png" });
     const draft = await rpc(req, "tools/call", { name: "draft_issue", arguments: { notes: "下单失败" } });
     expect(JSON.parse(draft.result.content[0].text).title).toBe("下单失败");
+    disconnect();
+  });
+
+  it("returns full request and response bodies for a successful request", async () => {
+    const { req, services } = setup();
+    const disconnect = fakeBrowser(services);
+    const r = await rpc(req, "tools/call", { name: "get_request_details", arguments: { match: "/api/cart" } });
+    const out: string = r.result.content[0].text;
+    expect(out).toContain("GET https://shop.example.com/api/cart → 200");
+    expect(out).toContain('"discount":0');
+    expect(out).toContain('"coupon":"SAVE10"');
+    expect(out).toContain('"password":"REDACTED"');
+    expect(out).not.toContain("hunter2");
+    const none = await rpc(req, "tools/call", { name: "get_request_details", arguments: { match: "/nope" } });
+    expect(none.result.content[0].text).toContain("No request");
     disconnect();
   });
 

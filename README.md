@@ -74,7 +74,7 @@ claude mcp add --transport http bugadar http://127.0.0.1:8787/mcp --header "Auth
 
 Keep the side panel open on the page you are looking at, then ask Claude
 something like "What's wrong with the page I have open? File a bug if it's ours."
-Tools: `get_page_snapshot`, `get_screenshot`, `search_knowledge_base`,
+Tools: `get_page_snapshot`, `get_request_details` (full request and response, for "the API says 200 but the page is wrong"), `get_screenshot`, `search_knowledge_base`,
 `draft_issue`, `export_report` (writes `report.md` + screenshot to
 `dataDir/exports/`), `create_issue`.
 
@@ -188,7 +188,9 @@ Bugadar 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的
 
 范例：[Claude Code 通过 MCP 生成的报告](examples/sample-report/report.md)。
 
-**录影**：先在要录的页面上点一下工具栏的 Bugadar 图标（或按 **Alt+Shift+P**），再按「开始录影」。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
+**排查**：上方是摘要（请求失败、业务码、JS 错误、Console 错误各几个），下面分「问题 / 网络 / Console / 全部」。同一个错误重复发生只显示一行并标 ×N，点开可以看 URL、状态、耗时、追踪 ID、请求参数和响应内容。接口回 200、页面却不对时（业务逻辑问题），到「网络」点开请求，比对接口实际回了什么、页面显示了什么；Claude 也能通过 MCP 的 `get_request_details` 做这个比对。
+
+**录影**：先在要录的页面上点一下工具栏的 Bugadar 图标（或按 **Alt+Shift+P**），再按「开始录影」。默认录「整个窗口」：上方是浏览器框和网址列，右边是跟影片同步的 DevTools 面板（Network / Console），错误会标红。用 `pnpm browser` 开的专用窗口不需要先点图标。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
 
 所有东西都跑在你自己的电脑上：扩展只连 `127.0.0.1` 上的本机服务，所有密钥都放在服务端，不需要上架商店。
 

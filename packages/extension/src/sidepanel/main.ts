@@ -1,9 +1,11 @@
-import { formatBytes, formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
+import { formatBytes, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { t } from "../i18n";
 import { activeTab, takeScreenshot, takeSnapshot } from "../page";
 import { Recorder, type Recording } from "../recorder";
+import { composeWithDevtools } from "../devtools-overlay";
+import { buildRows, summarize, type Filter, type Labels, type Row } from "../inspect";
 import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
 
@@ -36,8 +38,10 @@ function labels() {
   text("mcp-copy", t("copy"));
   text("inspect-refresh", t("refresh"));
   text("inspect-copy", t("copyLog"));
-  text("h-problems", t("problems"));
-  text("h-timeline", t("timeline"));
+  text("f-problems", t("fProblems"));
+  text("f-network", t("fNetwork"));
+  text("f-console", t("fConsole"));
+  text("f-all", t("fAll"));
   text("l-notes", t("notes"));
   text("r-draft", t("makeDraft"));
   text("r-draft-ai", t("makeDraftAi"));
@@ -45,6 +49,8 @@ function labels() {
   text("h-media", t("media"));
   text("m-shot", t("shot"));
   text("m-rec", t("recStart"));
+  text("m-rec-full-label", t("recFull"));
+  $<HTMLInputElement>("m-rec-full").checked = localStorage.getItem("recFull") !== "0";
   text("r-export", t("exportMd"));
   text("r-copy", t("copyMd"));
   text("r-create", t("create"));
@@ -243,24 +249,89 @@ async function ask(question: string) {
 }
 
 // ---------- inspect ----------
-const eventClass = (e: PageEvent): string => severityOf(e);
+let inspectFilter: Filter = "problems";
 
-function renderEvents(listId: string, events: PageEvent[], base: number) {
-  const ul = $(listId);
-  if (!events.length) {
-    const li = document.createElement("li");
-    li.textContent = t("none");
-    ul.replaceChildren(li);
+const labelsFor = (): Labels => ({
+  failed: t("lFailed"), status: t("lStatus"), duration: t("lDuration"), bizCode: t("lBizCode"), error: t("lError"),
+  rejection: t("lRejection"), source: t("lSource"), warn: t("lWarn"), click: t("lClick"), nav: t("lNav"),
+});
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour12: false });
+
+function pretty(s: string): string {
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2);
+  } catch {
+    return s;
+  }
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, txt?: string): HTMLElementTagNameMap[K] {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (txt !== undefined) n.textContent = txt;
+  return n;
+}
+
+function rowNode(r: Row): HTMLLIElement {
+  const li = el("li", `item ${r.severity ? `sev-${r.severity}` : ""} cat-${r.category}`);
+  const expandable = r.details.length > 0 || !!r.code || !!r.sent;
+  const head = el("div", "head");
+  head.append(el("span", "time", clock(r.first)), el("span", "badge", r.badge), el("span", "title", r.title));
+  if (r.count > 1) head.append(el("span", "count", `×${r.count}`));
+  const top = el("div", "main");
+  top.append(head);
+  if (r.sub) top.append(el("div", "sub", r.sub));
+  if (!expandable) {
+    li.append(top);
+    return li;
+  }
+  const d = el("details");
+  const sum = el("summary");
+  sum.append(top);
+  d.append(sum);
+  const body = el("div", "detail");
+  if (r.details.length) {
+    const dl = el("dl");
+    for (const [k, v] of r.details) dl.append(el("dt", "", k), el("dd", "", v));
+    body.append(dl);
+  }
+  if (r.count > 1) body.append(el("div", "muted", `×${r.count} · ${clock(r.first)} – ${clock(r.last)}`));
+  if (r.sent) body.append(el("div", "label", t("lSent")), el("pre", "code", pretty(r.sent)));
+  if (r.code) {
+    if (r.codeKind) body.append(el("div", "label", r.codeKind === "response" ? t("lResponse") : t("lStack")));
+    body.append(el("pre", "code", pretty(r.code)));
+  }
+  d.append(body);
+  li.append(d);
+  return li;
+}
+
+function renderInspect(s: PageSnapshot) {
+  const sum = summarize(s.events);
+  const chips = (
+    [
+      ["http", sum.http, t("sumHttp"), "bad"],
+      ["biz", sum.biz, t("sumBiz"), "warn"],
+      ["js", sum.js, t("sumJs"), "bad"],
+      ["console", sum.console, t("sumConsole"), "bad"],
+    ] as const
+  )
+    .filter(([, n]) => n > 0)
+    .map(([, n, label, sev]) => {
+      const c = el("span", `chip sev-${sev}`);
+      c.append(el("b", "", String(n)), document.createTextNode(` ${label}`));
+      return c;
+    });
+  $("i-summary").replaceChildren(...chips);
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#i-filter button")) b.setAttribute("aria-selected", String(b.dataset.f === inspectFilter));
+  const rows = buildRows(s.events, inspectFilter, labelsFor());
+  const ul = $("events");
+  if (!rows.length) {
+    ul.replaceChildren(el("li", "empty muted", inspectFilter === "problems" ? t("noProblems") : t("nothing")));
     return;
   }
-  ul.replaceChildren(
-    ...events.map((e) => {
-      const li = document.createElement("li");
-      li.className = eventClass(e);
-      li.textContent = formatEvent(e, base);
-      return li;
-    }),
-  );
+  ul.replaceChildren(...rows.map(rowNode));
 }
 
 async function refreshInspect() {
@@ -268,9 +339,8 @@ async function refreshInspect() {
   try {
     const s = await takeSnapshot(info.appInfo);
     lastSnapshot = s;
-    text("inspect-meta", `${s.events.length} events · ${new Date(s.capturedAt).toLocaleTimeString()}`);
-    renderEvents("problems", s.events.filter((e) => eventClass(e)), s.capturedAt);
-    renderEvents("timeline", s.events.slice(-150).reverse(), s.capturedAt);
+    text("inspect-meta", `${s.events.length} events · ${clock(s.capturedAt)}`);
+    renderInspect(s);
   } catch (e) {
     text("inspect-meta", (e as Error).message);
   }
@@ -379,7 +449,22 @@ async function toggleRecording() {
     const tab = await activeTab();
     text("m-status", t("recPicker"));
     // opened as a tab (?tab=<id>) the page can host the picker; the real side panel cannot
-    const via = await recorder.start(tab.id!, new URLSearchParams(location.search).has("tab"));
+    const full = $<HTMLInputElement>("m-rec-full").checked;
+    localStorage.setItem("recFull", full ? "1" : "0");
+    const via = await recorder.start(
+      tab.id!,
+      new URLSearchParams(location.search).has("tab"),
+      full
+        ? (source, startedAt) =>
+            composeWithDevtools(source, {
+              startedAt,
+              getPage: async () => {
+                const [s, t] = await Promise.all([takeSnapshot(info?.appInfo ?? { meta: [], globals: [] }), chrome.tabs.get(tab.id!)]);
+                return { events: s.events, url: t.url ?? s.url, title: t.title ?? s.title, width: t.width, height: t.height };
+              },
+            })
+        : undefined,
+    );
     text("m-status", t("recVia", { via: via === "tab" ? tab.title ?? "tab" : "picker" }));
     recUi(true);
   } catch (e) {
@@ -518,6 +603,12 @@ $("ask-input").addEventListener("keydown", (ev) => {
   }
 });
 $("inspect-refresh").addEventListener("click", () => void refreshInspect());
+$("i-filter").addEventListener("click", (ev) => {
+  const f = (ev.target as HTMLElement).closest<HTMLButtonElement>("button")?.dataset.f as Filter | undefined;
+  if (!f) return;
+  inspectFilter = f;
+  if (lastSnapshot) renderInspect(lastSnapshot);
+});
 $("inspect-copy").addEventListener("click", async () => {
   if (!lastSnapshot) await refreshInspect();
   if (lastSnapshot) await navigator.clipboard.writeText(formatSnapshot(lastSnapshot));
