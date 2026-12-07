@@ -246,6 +246,7 @@ try {
   await panel.eval(`document.getElementById("tab-ask").click()`);
   check(await panel.eval(`document.getElementById("ask-form").hidden && document.getElementById("chat").hidden`), "no API key: no chat box in the panel");
   check((await panel.eval(`document.getElementById("g-prompts").children.length`)) === 3, "no API key: shows prompts to paste into Claude Code");
+  check((await panel.eval(`document.querySelectorAll("#flow li").length`)) === 4 && (await panel.eval(`document.querySelector("#flow li .state").className`)).includes("ok"), "Ask tab shows the 4-step flow, step 1 live");
   await panel.eval(`(() => { document.getElementById("kb-input").value = "上传图片 413 是什么意思"; document.getElementById("kb-form").requestSubmit(); })()`);
   await sleep(600);
   const askText = await panel.eval(`document.getElementById("kb-results").innerText`);

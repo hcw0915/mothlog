@@ -38,6 +38,7 @@ function labels() {
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   text("kb-send", t("search"));
   renderPrompts();
+  renderFlow();
   text("ask-page-label", t("attachPage"));
   text("ask-shot-label", t("attachShot"));
   text("ask-hint-text", `${t("kbOnlyHint")} ${t("newSession")}`);
@@ -110,6 +111,8 @@ async function connect() {
     setStatus(true, `${t("serverOk")} · ${t("claudeLinked")}`);
     applyInfo();
     void runBridge();
+    // info above was read before this panel's bridge opened; read it again once it has
+    setTimeout(() => void testConnection(), 800);
   } catch (e) {
     api = null;
     $("setup").hidden = false;
@@ -165,6 +168,7 @@ function renderConn(serverOk = true) {
       return li;
     }),
   );
+  renderFlow(serverOk);
   text("ask-hint-title", linked ? t("hintLinked") : t("hintNotLinked"));
   $("mcp-setup").hidden = linked;
   const d = $<HTMLDetailsElement>("ask-hint");
@@ -274,6 +278,36 @@ function addKb(hits: KbHit[], into: HTMLElement = $("chat")) {
   }
   into.append(box);
   box.scrollIntoView({ block: "end" });
+}
+
+/** The Ask tab's diagram of how MCP mode works, with live state on the steps that can fail. */
+function renderFlow(serverOk = true) {
+  const m = info?.mcp;
+  const bridged = serverOk && !!info?.browserConnected;
+  const steps: Array<{ place: "chrome" | "cc" | "auto"; title: string; sub: string; you?: boolean; state?: [boolean, string] }> = [
+    { place: "chrome", title: t("f1T"), sub: t("f1S"), state: [bridged, t(bridged ? "sRecording" : "sNotRecording")] },
+    { place: "cc", title: t("f2T"), sub: t("f2S"), you: true },
+    { place: "auto", title: t("f3T"), sub: t("f3S"), state: m?.lastAt ? [true, t("sSeen", { ago: ago(Date.now() - m.lastAt) })] : [false, t("sNotSeen")] },
+    { place: "cc", title: t("f4T"), sub: t("f4S") },
+  ];
+  const placeLabel = { chrome: t("pChrome"), cc: t("pCc"), auto: t("pAuto") };
+  $("flow").replaceChildren(
+    ...steps.map((st, i) => {
+      const li = document.createElement("li");
+      if (st.you) li.className = "you";
+      const num = Object.assign(document.createElement("span"), { className: "num", textContent: String(i + 1) });
+      const body = Object.assign(document.createElement("div"), { className: "body" });
+      const head = Object.assign(document.createElement("div"), { className: "head" });
+      head.append(
+        Object.assign(document.createElement("span"), { className: "t", textContent: st.title }),
+        Object.assign(document.createElement("span"), { className: `place ${st.place}`, textContent: placeLabel[st.place] }),
+      );
+      body.append(head, Object.assign(document.createElement("span"), { className: "s", textContent: st.sub }));
+      if (st.state) body.append(Object.assign(document.createElement("span"), { className: `state ${st.state[0] ? "ok" : "bad"}`, textContent: st.state[1] }));
+      li.append(num, body);
+      return li;
+    }),
+  );
 }
 
 function renderPrompts() {
