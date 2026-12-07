@@ -58,6 +58,19 @@
         <button id="r-draft-ai" hidden></button>
         <span id="r-draft-status" class="muted"></span>
       </div>
+
+      <h3 id="h-media"></h3>
+      <div class="row">
+        <button id="m-shot"></button>
+        <button id="m-rec"></button>
+        <span id="m-status" class="muted grow"></span>
+      </div>
+      <div id="m-gallery" class="gallery"></div>
+      <div id="m-recording" class="recording" hidden>
+        <video id="m-video" controls muted playsinline></video>
+        <div class="row"><span id="m-rec-meta" class="muted grow"></span><button id="m-rec-del" class="small">×</button></div>
+      </div>
+
       <form id="r-form">
         <label class="field"><span id="l-title"></span><input id="r-title" required /></label>
         <label class="field"><span id="l-summary"></span><textarea id="r-summary" rows="2"></textarea></label>
@@ -74,13 +87,14 @@
         </label>
         <label class="field"><span id="l-environment"></span><textarea id="r-environment" rows="3"></textarea></label>
         <label class="field"><span id="l-evidence"></span><textarea id="r-evidence" rows="3"></textarea></label>
-        <label class="inline"><input type="checkbox" id="r-shot" checked /> <span id="l-shot"></span></label>
-        <img id="r-shot-preview" class="shot" alt="" hidden />
-        <p id="r-no-tracker" class="notice" hidden></p>
         <div class="row">
+          <button type="button" id="r-export" class="primary"></button>
+          <button type="button" id="r-copy"></button>
+        </div>
+        <div id="r-tracker-row" class="row" hidden>
           <label class="inline"><span id="l-tracker"></span> <select id="r-tracker"></select></label>
           <span class="grow"></span>
-          <button type="submit" id="r-create" class="primary"></button>
+          <button type="submit" id="r-create"></button>
         </div>
         <div id="r-result" class="result" hidden></div>
       </form>

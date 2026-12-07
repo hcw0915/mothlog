@@ -2,6 +2,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { formatSnapshot, redactDeep, type IssueDraft } from "@pagemedic/shared";
 import { z } from "zod";
 import { heuristicDraft } from "./drafting.js";
+import { writeExport } from "./exports.js";
+import { resolvePath } from "./config.js";
 import type { Services } from "./services.js";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -20,7 +22,8 @@ export function buildMcpServer(s: Services): McpServer {
         "pagemedic reads the web page the user has open in Chrome (via the pagemedic side panel). " +
         "Use get_page_snapshot first to see the URL, environment, on-screen outline and the recent console/network timeline; " +
         "use get_screenshot to see the page. Search the team knowledge base with search_knowledge_base before diagnosing. " +
-        "To file a bug: call draft_issue to get a prefilled draft, improve it, show it to the user, and only call create_issue after the user confirms.",
+        "To write up a problem: call draft_issue for a prefilled draft, improve it, then export_report to save a Markdown report (key messages, error codes, trace ids, screenshot) on this machine. " +
+        "Only call create_issue (filing in a tracker) after the user has seen and confirmed the draft.",
     },
   );
 
@@ -100,6 +103,39 @@ export function buildMcpServer(s: Services): McpServer {
     },
   );
 
+  const draftShape = {
+    title: z.string().min(1),
+    summary: z.string(),
+    steps: z.array(z.string()),
+    expected: z.string(),
+    actual: z.string(),
+    severity: z.enum(["critical", "major", "minor", "trivial"]),
+    environment: z.array(z.string()),
+    evidence: z.array(z.string()),
+  };
+
+  server.registerTool(
+    "export_report",
+    {
+      title: "Export a Markdown report",
+      description:
+        "Save a Markdown report of the live page to this machine: your draft plus a table of key messages (errors, failed requests, HTTP status and business error codes, trace ids), request details with response bodies, stacks, a screenshot and the full timeline. Returns the folder path and the Markdown. (Screen recordings are made from the side panel, not here.)",
+      inputSchema: { ...draftShape, attach_screenshot: z.boolean().optional().describe("Default true."), lang: z.enum(["zh", "en"]).optional().describe("Report language, default zh.") },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        const { attach_screenshot, lang, ...draft } = args;
+        const snapshot = await s.bridge.snapshot().then(redactDeep).catch(() => undefined);
+        const screenshot = attach_screenshot === false ? undefined : await s.bridge.screenshot().catch(() => undefined);
+        const out = await writeExport(resolvePath(s.config.dataDir), { draft: redactDeep(draft as IssueDraft), snapshot, screenshot, lang });
+        return text(`Saved ${out.files.join(", ")} to ${out.dir}\n\n${out.markdown}`);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
   const trackerIds = () => [...s.trackers.keys()];
   server.registerTool(
     "create_issue",
@@ -110,14 +146,7 @@ export function buildMcpServer(s: Services): McpServer {
         `Configured trackers: ${trackerIds().join(", ") || "none"}.`,
       inputSchema: {
         tracker: z.string().describe(`One of: ${trackerIds().join(", ") || "(none configured)"}`),
-        title: z.string().min(1),
-        summary: z.string(),
-        steps: z.array(z.string()),
-        expected: z.string(),
-        actual: z.string(),
-        severity: z.enum(["critical", "major", "minor", "trivial"]),
-        environment: z.array(z.string()),
-        evidence: z.array(z.string()),
+        ...draftShape,
         attach_screenshot: z.boolean().optional().describe("Default true."),
       },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true },

@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -147,7 +147,7 @@ describe("mcp", () => {
     const init = await rpc(req, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
     expect(init.result.serverInfo.name).toBe("pagemedic");
     const { result } = await rpc(req, "tools/list", {});
-    expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_issue", "draft_issue", "get_page_snapshot", "get_screenshot", "search_knowledge_base"]);
+    expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual(["create_issue", "draft_issue", "export_report", "get_page_snapshot", "get_screenshot", "search_knowledge_base"]);
   });
 
   it("explains when no browser is connected", async () => {
@@ -178,6 +178,25 @@ describe("mcp", () => {
     });
     expect(result.content[0].text).toContain("Created fake issue 1");
     expect(tracker.last).toMatchObject({ hasSnapshot: true, hasShot: true });
+    disconnect();
+  });
+
+  it("exports a Markdown report with screenshot and snapshot", async () => {
+    const { req, services } = setup();
+    const disconnect = fakeBrowser(services);
+    const { result } = await rpc(req, "tools/call", {
+      name: "export_report",
+      arguments: { title: "下单 502", summary: "提交订单失败 me@example.com", steps: ["点提交"], expected: "成功", actual: "502", severity: "major", environment: [], evidence: [] },
+    });
+    const out = result.content[0].text as string;
+    expect(out).toMatch(/Saved report\.md, screenshot-1\.png, page-snapshot\.json to .*exports/);
+    const dir = /to (\S+)\n/.exec(out)![1]!;
+    const md = readFileSync(path.join(dir, "report.md"), "utf8");
+    expect(md).toContain("# 下单 502");
+    expect(md).toContain("| HTTP 502 | x-request-id: req-42 |");
+    expect(md).toContain("[REDACTED_EMAIL]");
+    expect(md).toContain("](screenshot-1.png)");
+    expect(existsSync(path.join(dir, "screenshot-1.png"))).toBe(true);
     disconnect();
   });
 

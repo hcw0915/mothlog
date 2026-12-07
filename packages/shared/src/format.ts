@@ -1,3 +1,4 @@
+import { isProblem } from "./events.js";
 import type { IssueDraft, PageEvent, PageSnapshot } from "./types.js";
 
 const MAX_LINE = 400;
@@ -23,8 +24,9 @@ export function formatEvent(e: PageEvent, base: number): string {
     case "request": {
       const ids = e.traceIds ? ` ids=${JSON.stringify(e.traceIds)}` : "";
       const err = e.error ? ` error=${clip(e.error, 120)}` : "";
+      const biz = e.bizCode ? ` biz_code=${e.bizCode}${e.bizMessage ? ` biz_msg=${clip(e.bizMessage, 160)}` : ""}` : "";
       const body = e.bodySnippet ? `\n    body: ${clip(e.bodySnippet, 300)}` : "";
-      return `${at} ${e.via} ${e.method} ${clip(e.url, 200)} → ${e.status || "FAILED"} (${Math.round(e.durationMs)}ms)${ids}${err}${body}`;
+      return `${at} ${e.via} ${e.method} ${clip(e.url, 200)} → ${e.status || "FAILED"} (${Math.round(e.durationMs)}ms)${biz}${ids}${err}${body}`;
     }
     case "navigation":
       return `${at} navigated to ${clip(e.url, 200)}`;
@@ -37,13 +39,7 @@ export function formatEvent(e: PageEvent, base: number): string {
 export function formatSnapshot(s: PageSnapshot, opts: { maxEvents?: number } = {}): string {
   const max = opts.maxEvents ?? 120;
   const events = s.events.slice(-max);
-  const problems = s.events.filter(
-    (e) =>
-      e.kind === "error" ||
-      e.kind === "rejection" ||
-      (e.kind === "console" && e.level === "error") ||
-      (e.kind === "request" && (e.status === 0 || e.status >= 400)),
-  );
+  const problems = s.events.filter(isProblem);
   const lines = [
     `URL: ${s.url}`,
     `Title: ${s.title}`,

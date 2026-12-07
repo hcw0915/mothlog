@@ -16,6 +16,9 @@ export type PageEvent =
       /** First bytes of the response body, only kept for failed requests. */
       bodySnippet?: string;
       error?: string;
+      /** Application-level error found in a JSON body, e.g. HTTP 200 with {"code": 10023}. */
+      bizCode?: string;
+      bizMessage?: string;
     }
   | { kind: "navigation"; time: number; url: string }
   | { kind: "click"; time: number; target: string };

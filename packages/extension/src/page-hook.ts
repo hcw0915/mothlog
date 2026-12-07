@@ -3,7 +3,7 @@
  * XHR and listens for errors, clicks and navigation, then hands each event to
  * the content script as a JSON string. Never throws into the page.
  */
-import type { PageEvent } from "@pagemedic/shared";
+import { detectBizError, type PageEvent } from "@pagemedic/shared";
 import { EVENT_NAME, GLOBALS_REPLY, GLOBALS_REQUEST } from "./protocol";
 
 declare global {
@@ -84,6 +84,26 @@ declare global {
     emit({ kind: "rejection", time: Date.now(), message: str(r).slice(0, 2000), stack: r instanceof Error ? r.stack?.slice(0, 2000) : undefined });
   });
 
+  const MAX_JSON = 256 * 1024;
+  /** Attach the body for failures, and look for business error codes in JSON. */
+  const withBody = <E extends Extract<PageEvent, { kind: "request" }>>(ev: E, status: number, text: string): E => {
+    const out = { ...ev };
+    if (status >= 400) out.bodySnippet = text.slice(0, 2000);
+    if (text.length <= MAX_JSON && /^\s*\{/.test(text)) {
+      try {
+        const biz = detectBizError(JSON.parse(text));
+        if (biz) {
+          out.bizCode = biz.code.slice(0, 80);
+          out.bizMessage = biz.message;
+          out.bodySnippet ??= text.slice(0, 2000);
+        }
+      } catch {
+        /* not JSON */
+      }
+    }
+    return out;
+  };
+
   const traceIds = (get: (name: string) => string | null) => {
     const out: Record<string, string> = {};
     for (const h of TRACE_HEADERS) {
@@ -104,11 +124,13 @@ declare global {
       try {
         const res = await origFetch.call(this, input as RequestInfo, init);
         const ev: PageEvent = { kind: "request", via: "fetch", time, method, url: res.url || url, status: res.status, durationMs: performance.now() - start, traceIds: traceIds((n) => res.headers.get(n)) };
-        if (res.status >= 400) {
+        const json = /json/i.test(res.headers.get("content-type") ?? "");
+        const len = Number(res.headers.get("content-length") ?? "0");
+        if (res.status >= 400 || (json && len <= MAX_JSON)) {
           res
             .clone()
             .text()
-            .then((t) => emit({ ...ev, bodySnippet: t.slice(0, 2000) }))
+            .then((t) => emit(withBody(ev, res.status, t)))
             .catch(() => emit(ev));
         } else {
           emit(ev);
@@ -137,17 +159,21 @@ declare global {
       m.start = performance.now();
       m.time = Date.now();
       this.addEventListener("loadend", () => {
-        let snippet: string | undefined;
-        if (this.status >= 400 && (this.responseType === "" || this.responseType === "text")) {
-          snippet = String(this.responseText ?? "").slice(0, 2000);
-        }
         let ids: Record<string, string> | undefined;
         try {
           ids = traceIds((n) => this.getResponseHeader(n));
         } catch {
           ids = undefined;
         }
-        emit({ kind: "request", via: "xhr", time: m.time, method: m.method, url: this.responseURL || m.url, status: this.status, durationMs: performance.now() - m.start, traceIds: ids, bodySnippet: snippet, error: this.status === 0 ? "network error or aborted" : undefined });
+        const ev: Extract<PageEvent, { kind: "request" }> = { kind: "request", via: "xhr", time: m.time, method: m.method, url: this.responseURL || m.url, status: this.status, durationMs: performance.now() - m.start, traceIds: ids, error: this.status === 0 ? "network error or aborted" : undefined };
+        let text: string | undefined;
+        try {
+          if (this.responseType === "" || this.responseType === "text") text = String(this.responseText ?? "");
+          else if (this.responseType === "json" && this.response) text = JSON.stringify(this.response);
+        } catch {
+          text = undefined;
+        }
+        emit(text !== undefined ? withBody(ev, this.status, text) : ev);
       });
     }
     return origSend.call(this, body);

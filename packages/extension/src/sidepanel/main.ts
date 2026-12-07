@@ -1,8 +1,10 @@
-import { formatEvent, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
+import { formatEvent, formatSnapshot, severityOf, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@pagemedic/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { t } from "../i18n";
 import { activeTab, takeScreenshot, takeSnapshot } from "../page";
+import { Recorder, type Recording } from "../recorder";
+import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,7 +15,10 @@ let info: ServerInfo | null = null;
 const history: ChatMessage[] = [];
 let chatAbort: AbortController | null = null;
 let lastSnapshot: PageSnapshot | null = null;
-let reportShot: Screenshot | null = null;
+const shots: Screenshot[] = [];
+let recording: Recording | undefined;
+const recorder = new Recorder();
+let recTimer: ReturnType<typeof setInterval> | undefined;
 
 // ---------- static labels ----------
 function labels() {
@@ -37,9 +42,12 @@ function labels() {
   text("r-draft", t("makeDraft"));
   text("r-draft-ai", t("makeDraftAi"));
   for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
-  text("l-shot", t("attachShotReport"));
+  text("h-media", t("media"));
+  text("m-shot", t("shot"));
+  text("m-rec", t("recStart"));
+  text("r-export", t("exportMd"));
+  text("r-copy", t("copyMd"));
   text("r-create", t("create"));
-  text("r-no-tracker", t("noTracker"));
 }
 
 // ---------- tabs ----------
@@ -90,8 +98,7 @@ function applyInfo() {
   $("mcp-cmd").textContent = `claude mcp add --transport http pagemedic ${s.serverUrl}/mcp --header "Authorization: Bearer ${s.token}"`;
   const sel = $<HTMLSelectElement>("r-tracker");
   sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
-  $("r-no-tracker").hidden = info.trackers.length > 0;
-  $<HTMLButtonElement>("r-create").disabled = info.trackers.length === 0;
+  $("r-tracker-row").hidden = info.trackers.length === 0;
 }
 
 /** Keeps the bridge stream open so the server (and Claude over MCP) can read this page. */
@@ -236,11 +243,7 @@ async function ask(question: string) {
 }
 
 // ---------- inspect ----------
-function eventClass(e: PageEvent): string {
-  if (e.kind === "error" || e.kind === "rejection" || (e.kind === "console" && e.level === "error") || (e.kind === "request" && (e.status === 0 || e.status >= 500))) return "bad";
-  if ((e.kind === "console" && e.level === "warn") || (e.kind === "request" && e.status >= 400)) return "warn";
-  return "";
-}
+const eventClass = (e: PageEvent): string => severityOf(e);
 
 function renderEvents(listId: string, events: PageEvent[], base: number) {
   const ul = $(listId);
@@ -300,13 +303,100 @@ function readDraft(): IssueDraft {
   };
 }
 
-async function captureForReport() {
-  if (!info) return;
-  lastSnapshot = await takeSnapshot(info.appInfo);
-  reportShot = await takeScreenshot().catch(() => null);
-  const img = $<HTMLImageElement>("r-shot-preview");
-  img.hidden = !reportShot;
-  if (reportShot) img.src = reportShot.dataUrl;
+// ---------- screenshots & recording ----------
+const fmtDur = (ms: number) => {
+  const sec = Math.round(ms / 1000);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+};
+
+function renderGallery() {
+  const g = $("m-gallery");
+  g.replaceChildren(
+    ...shots.map((sh, i) => {
+      const fig = document.createElement("figure");
+      const img = document.createElement("img");
+      img.src = sh.dataUrl;
+      img.alt = `${t("shot")} ${i + 1}`;
+      const cap = document.createElement("figcaption");
+      cap.textContent = `${i + 1} · ${new Date(sh.capturedAt).toLocaleTimeString()}`;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.textContent = "×";
+      del.title = "remove";
+      del.addEventListener("click", () => {
+        shots.splice(i, 1);
+        renderGallery();
+      });
+      fig.append(img, cap, del);
+      return fig;
+    }),
+  );
+}
+
+async function addScreenshot() {
+  try {
+    shots.push(await takeScreenshot());
+    renderGallery();
+  } catch (e) {
+    text("m-status", (e as Error).message);
+  }
+}
+
+function showRecording() {
+  const box = $("m-recording");
+  box.hidden = !recording;
+  const video = $<HTMLVideoElement>("m-video");
+  if (video.src) URL.revokeObjectURL(video.src);
+  if (!recording) {
+    video.removeAttribute("src");
+    return;
+  }
+  video.src = URL.createObjectURL(recording.blob);
+  text("m-rec-meta", t("recSaved", { dur: fmtDur(recording.endedAt - recording.startedAt), size: `${(recording.blob.size / 1024 / 1024).toFixed(1)} MB` }));
+}
+
+function recUi(on: boolean) {
+  const b = $<HTMLButtonElement>("m-rec");
+  b.classList.toggle("rec-on", on);
+  b.textContent = on ? `${t("recStop")} ${fmtDur(recorder.elapsedMs)}` : t("recStart");
+  clearInterval(recTimer);
+  if (on) recTimer = setInterval(() => (b.textContent = `${t("recStop")} ${fmtDur(recorder.elapsedMs)}`), 500);
+}
+
+recorder.onEnded = (r) => {
+  recording = r;
+  recUi(false);
+  text("m-status", "");
+  showRecording();
+};
+
+async function toggleRecording() {
+  if (recorder.recording) {
+    await recorder.stop();
+    return;
+  }
+  try {
+    const tab = await activeTab();
+    text("m-status", t("recPicker"));
+    const via = await recorder.start(tab.id!);
+    text("m-status", t("recVia", { via: via === "tab" ? tab.title ?? "tab" : "picker" }));
+    recUi(true);
+  } catch (e) {
+    const msg = (e as Error).message;
+    text("m-status", msg === "NOT_INVOKED" ? t("recNeedInvoke") : msg);
+    recUi(false);
+  }
+}
+
+// ---------- report ----------
+async function freshSnapshot(): Promise<PageSnapshot | undefined> {
+  if (!info) return lastSnapshot ?? undefined;
+  try {
+    lastSnapshot = await takeSnapshot(info.appInfo);
+  } catch {
+    /* keep the last one */
+  }
+  return lastSnapshot ?? undefined;
 }
 
 async function makeDraft(useModel: boolean) {
@@ -314,10 +404,11 @@ async function makeDraft(useModel: boolean) {
   const status = $("r-draft-status");
   status.textContent = t("working");
   try {
-    await captureForReport();
+    await freshSnapshot();
+    if (!shots.length) await addScreenshot();
     const { draft } = await api.draft({
       snapshot: lastSnapshot ?? undefined,
-      screenshot: useModel && $<HTMLInputElement>("r-shot").checked ? reportShot ?? undefined : undefined,
+      screenshot: useModel ? shots[0] : undefined,
       notes: $<HTMLTextAreaElement>("r-notes").value,
       conversation: history.length ? history : undefined,
       useModel,
@@ -329,6 +420,50 @@ async function makeDraft(useModel: boolean) {
   }
 }
 
+function showResult(ok: boolean, ...nodes: Array<string | Node>) {
+  const result = $("r-result");
+  result.hidden = false;
+  result.className = ok ? "result" : "result bad";
+  result.replaceChildren(
+    ...nodes.map((n) => {
+      if (typeof n !== "string") return n;
+      const d = document.createElement("div");
+      d.textContent = n;
+      return d;
+    }),
+  );
+}
+
+async function exportReport() {
+  const draft = readDraft();
+  if (!draft.title) {
+    showResult(false, t("needTitle"));
+    return;
+  }
+  if (recorder.recording) await recorder.stop();
+  const btn = $<HTMLButtonElement>("r-export");
+  btn.disabled = true;
+  showResult(true, t("working"));
+  try {
+    const snapshot = await freshSnapshot();
+    const out = await exportToDownloads({ draft, snapshot, screenshots: shots, recording });
+    showResult(true, t("exported", { folder: out.folder }), out.files.join(" · "));
+  } catch (e) {
+    showResult(false, (e as Error).message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function copyMarkdown() {
+  const draft = readDraft();
+  const snapshot = await freshSnapshot();
+  const { markdown } = buildExport({ draft, snapshot, screenshots: shots, recording });
+  await navigator.clipboard.writeText(markdown);
+  text("r-copy", t("copied"));
+  setTimeout(() => text("r-copy", t("copyMd")), 1500);
+}
+
 async function createIssue() {
   if (!api || !info) return;
   const sel = $<HTMLSelectElement>("r-tracker");
@@ -336,39 +471,22 @@ async function createIssue() {
   if (!tracker) return;
   if (!confirm(t("confirmCreate", { tracker: tracker.label }))) return;
   const btn = $<HTMLButtonElement>("r-create");
-  const result = $("r-result");
   btn.disabled = true;
-  result.hidden = false;
-  result.className = "result";
-  result.textContent = t("working");
+  showResult(true, t("working"));
   try {
-    const created = await api.create({
-      tracker: tracker.id,
-      draft: readDraft(),
-      snapshot: lastSnapshot ?? undefined,
-      screenshot: $<HTMLInputElement>("r-shot").checked ? reportShot ?? undefined : undefined,
-    });
-    result.replaceChildren();
-    const head = document.createElement("div");
-    head.textContent = `${t("created")}: ${tracker.label} #${created.id}`;
-    result.append(head);
+    const created = await api.create({ tracker: tracker.id, draft: readDraft(), snapshot: (await freshSnapshot()) ?? undefined, screenshot: shots[0] });
+    const nodes: Array<string | Node> = [`${t("created")}: ${tracker.label} #${created.id}`];
     if (created.url) {
       const a = document.createElement("a");
       a.href = created.url;
       a.target = "_blank";
       a.rel = "noopener";
       a.textContent = created.url;
-      result.append(a);
+      nodes.push(a);
     }
-    for (const w of created.warnings) {
-      const d = document.createElement("div");
-      d.className = "muted";
-      d.textContent = w;
-      result.append(d);
-    }
+    showResult(true, ...nodes, ...created.warnings);
   } catch (e) {
-    result.className = "result bad";
-    result.textContent = (e as Error).message;
+    showResult(false, (e as Error).message);
   } finally {
     btn.disabled = false;
   }
@@ -407,6 +525,14 @@ $("inspect-copy").addEventListener("click", async () => {
 });
 $("r-draft").addEventListener("click", () => void makeDraft(false));
 $("r-draft-ai").addEventListener("click", () => void makeDraft(true));
+$("m-shot").addEventListener("click", () => void addScreenshot());
+$("m-rec").addEventListener("click", () => void toggleRecording());
+$("m-rec-del").addEventListener("click", () => {
+  recording = undefined;
+  showRecording();
+});
+$("r-export").addEventListener("click", () => void exportReport());
+$("r-copy").addEventListener("click", () => void copyMarkdown());
 $("r-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
   void createIssue();

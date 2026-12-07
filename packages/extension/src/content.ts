@@ -14,7 +14,7 @@ declare global {
 if (!window.__pagemedicContent) {
   window.__pagemedicContent = true;
 
-  const MAX_EVENTS = 300;
+  const MAX_EVENTS = 1000;
   const events: PageEvent[] = [{ kind: "navigation", time: Date.now(), url: location.href }];
 
   document.addEventListener(EVENT_NAME, (ev) => {

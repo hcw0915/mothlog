@@ -1,4 +1,4 @@
-import { environmentLines, type IssueDraft, type PageEvent, type PageSnapshot } from "@pagemedic/shared";
+import { environmentLines, isProblem, problemRank as rank, type IssueDraft, type PageEvent, type PageSnapshot } from "@pagemedic/shared";
 
 function pathOf(url: string): string {
   try {
@@ -9,27 +9,12 @@ function pathOf(url: string): string {
   }
 }
 
-function isProblem(e: PageEvent): boolean {
-  return (
-    e.kind === "error" ||
-    e.kind === "rejection" ||
-    (e.kind === "console" && e.level === "error") ||
-    (e.kind === "request" && (e.status === 0 || e.status >= 400))
-  );
-}
-
-/** Higher = more likely to be the real failure. */
-function rank(e: PageEvent): number {
-  if (e.kind === "request") return e.status >= 500 ? 5 : e.status === 0 ? 4 : 2;
-  if (e.kind === "error" || e.kind === "rejection") return 3;
-  return 1;
-}
-
 function describe(e: PageEvent): string {
   switch (e.kind) {
     case "request": {
       const ids = e.traceIds ? ` (${Object.entries(e.traceIds).map(([k, v]) => `${k}=${v}`).join(", ")})` : "";
-      return `${e.method} ${pathOf(e.url)} → ${e.status || `failed${e.error ? `: ${e.error}` : ""}`}${ids}`;
+      const biz = e.bizCode ? ` code=${e.bizCode}${e.bizMessage ? ` "${e.bizMessage}"` : ""}` : "";
+      return `${e.method} ${pathOf(e.url)} → ${e.status || `failed${e.error ? `: ${e.error}` : ""}`}${biz}${ids}`;
     }
     case "console":
       return `console.${e.level}: ${e.message.slice(0, 300)}`;
@@ -55,7 +40,7 @@ export function heuristicDraft(snapshot: PageSnapshot | undefined, notes = ""): 
   const title =
     noteLine ||
     (first?.kind === "request"
-      ? `${where}: ${first.method} ${pathOf(first.url)} returns ${first.status || "network error"}`
+      ? `${where}: ${first.method} ${pathOf(first.url)} returns ${first.status >= 400 || !first.bizCode ? first.status || "network error" : `code ${first.bizCode}`}`
       : first
         ? `${where}: ${describe(first).slice(0, 80)}`
         : `${where}: problem report`);

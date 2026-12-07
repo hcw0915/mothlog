@@ -6,12 +6,19 @@ While you look at a broken page you can, without leaving it:
 
 - **Inspect**: see the console errors, uncaught exceptions and failed requests
   (with status, response body and trace ids such as `x-request-id`) the page
-  produced, plus your clicks and navigation, in time order.
+  produced, plus your clicks and navigation, in time order. Responses that are
+  HTTP 200 but carry an application error (`{"code": 10023, "msg": "…"}`) are
+  flagged too, since DevTools shows those as successes.
 - **Ask**: search your team's knowledge base (FAQs, runbooks, known issues), or
   chat with a model about the current page.
-- **Report**: get a prefilled defect report (steps, expected / actual,
-  environment, evidence, screenshot) and file it in **Meegle / Feishu Project**
-  or **GitHub Issues**.
+- **Report**: take screenshots, record the tab, get a prefilled report (steps,
+  expected / actual, environment, evidence), then **export it as Markdown**:
+  `report.md` + screenshots + `recording.webm` + the raw page snapshot, saved to
+  `Downloads/pagemedic/<date>_<title>/`. Optionally file it in
+  **Meegle / Feishu Project** or **GitHub Issues**.
+
+See [a sample report](examples/sample-report/report.md). Claude Code wrote it
+through MCP from a test page.
 
 Everything runs on your machine. The extension talks only to a small server on
 `127.0.0.1` that holds all credentials. Nothing is published to a web store.
@@ -68,7 +75,8 @@ claude mcp add --transport http pagemedic http://127.0.0.1:8787/mcp --header "Au
 Keep the side panel open on the page you are looking at, then ask Claude
 something like "What's wrong with the page I have open? File a bug if it's ours."
 Tools: `get_page_snapshot`, `get_screenshot`, `search_knowledge_base`,
-`draft_issue`, `create_issue`.
+`draft_issue`, `export_report` (writes `report.md` + screenshot to
+`dataDir/exports/`), `create_issue`.
 
 For Claude desktop, add the same URL and header as a custom connector or MCP server in its settings.
 
@@ -84,6 +92,18 @@ Leave `apiKey` out to let the SDK find credentials itself (`ANTHROPIC_API_KEY`,
 or a Claude Console sign-in via `ant auth login`).
 Other vendors: implement `LlmProvider` in `packages/server/src/llm/` (one file)
 and add it to `createLlm()`.
+
+## Recording
+
+**Start recording** records the inspected tab to WebM using Chrome's tab capture.
+No picker appears and no macOS permission is needed. Chrome only allows this
+after you invoke the extension on that page, so click the pagemedic toolbar icon
+on the page (or press **Alt+Shift+P**) before you press Start recording. If tab
+capture is not allowed, pagemedic falls back to the browser's screen-share
+picker. On macOS that picker needs Screen Recording permission for Chrome.
+
+Exported reports list the events that happened during the recording, with
+offsets from its start, so you can line the video up with the requests and errors.
 
 ## Configuration
 
@@ -121,6 +141,8 @@ to read it from the environment instead of the file. See
   failed requests (the first 2 KB). Values typed into password fields are never recorded.
 - Only pages you open with the extension installed are observed. Nothing is
   sent anywhere until you ask (side panel action, or a Claude tool call).
+- Recordings capture whatever is visible in the tab, and redaction does not
+  apply to video. Check a recording before you share it.
 
 ## Development
 
@@ -131,9 +153,12 @@ pnpm --filter @pagemedic/extension watch
 CHROMIUM=/path/to/Chromium pnpm e2e   # real browser end-to-end run
 ```
 
-The end-to-end run loads the built extension into Chromium, opens a test shop
-page that produces a 502, a console error, an uncaught error and an XHR 404,
-then checks the MCP tools and the side panel UI against a fake GitHub API.
+The end-to-end run loads the built extension into Chromium and opens a test shop
+page that produces a 502, an HTTP 200 with business code 10023, a console error,
+an uncaught error and an XHR 404. It then checks the MCP tools and the side panel
+UI (inspect, screenshots, recording, Markdown export to Downloads, filing an issue
+against a fake GitHub API). `E2E_HOLD=1` keeps the browser and server running,
+so you can point a real MCP client such as Claude Code at it.
 Branded Google Chrome ignores `--load-extension`, so use Chromium or Chrome
 for Testing (for example `npx playwright install chromium`).
 
@@ -157,15 +182,19 @@ MIT
 
 pagemedic 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的问题。打开出问题的页面后，不用切换窗口就能：
 
-- **排查**：查看这个页面的 Console 报错、未捕获的异常、失败的请求（包括状态码、响应内容、`x-request-id` 等追踪 ID），以及你的点击和跳转，全部按发生时间排列。
+- **排查**：查看这个页面的 Console 报错、未捕获的异常、失败的请求（包括状态码、响应内容、`x-request-id` 等追踪 ID），以及你的点击和跳转，全部按发生时间排列。**HTTP 200 但业务码不为 0**（例如 `{"code":10023,"msg":"库存不足"}`）的请求也会被标出来，这类问题在 DevTools 里看起来是成功的。
 - **提问**：搜索团队知识库（FAQ、运维手册、已知问题），或者跟模型讨论当前页面。
-- **建单**：自动生成缺陷单草稿（复现步骤、预期和实际结果、环境、证据、截图），一键建到 **Meegle / 飞书项目**或 **GitHub Issues**。
+- **报告**：截图、录影，自动生成草稿（复现步骤、预期和实际结果、环境、证据），**一键导出 Markdown**：`report.md`、截图、`recording.webm` 和页面原始资料，存到 `下载/pagemedic/<日期>_<标题>/`。报告里有一张「关键讯息」表，列出状态码、业务码和追踪 ID，还附上请求详情、错误堆栈，以及录影期间发生的事件。也可以选择建单到 Meegle / 飞书项目或 GitHub Issues。
+
+范例：[Claude Code 通过 MCP 生成的报告](examples/sample-report/report.md)。
+
+**录影**：先在要录的页面上点一下工具栏的 pagemedic 图标（或按 **Alt+Shift+P**），再按「开始录影」。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
 
 所有东西都跑在你自己的电脑上：扩展只连 `127.0.0.1` 上的本机服务，所有密钥都放在服务端，不需要上架商店。
 
 ### 两种使用 AI 的方式
 
-- **MCP 模式（默认，不需要 API key）**：在 Claude Code 或 Claude 桌面版里，用你自己的账号提问。Claude 会通过 pagemedic 的工具读取你当下打开的页面、截图、查知识库，并且在你确认后帮你建单。pagemedic 不经手 Claude.ai 的登录或 token，也不会借用任何人的订阅额度。
+- **MCP 模式（默认，不需要 API key）**：在 Claude Code 或 Claude 桌面版里，用你自己的账号提问。Claude 会通过 pagemedic 的工具读取你当下打开的页面、截图、查知识库、导出 Markdown 报告（`export_report`），并且在你确认后帮你建单。pagemedic 不经手 Claude.ai 的登录或 token，也不会借用任何人的订阅额度。
 - **侧边栏内建模型（需要 API key）**：在 `config.local.json` 设置 `llm`（见上文），就能直接在侧边栏对话。以后要接其他模型，在 `packages/server/src/llm/` 新增一个 provider 就行。
 
 ### 快速开始

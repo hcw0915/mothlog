@@ -7,7 +7,7 @@
  *   CHROMIUM=/path/to/Chromium node e2e/run.mjs
  */
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -39,6 +39,7 @@ fetch("/api/cart?token=abc123").then(r => r.json());
 document.getElementById("submit").onclick = async () => {
   const r = await fetch("/api/orders", { method: "POST", body: JSON.stringify({ phone: "13812345678" }) });
   if (!r.ok) { console.error("Order submit failed:", r.status); const d = document.getElementById("msg"); d.setAttribute("role","alert"); d.textContent = "网络繁忙，请稍后再试"; }
+  await fetch("/api/coupon/apply", { method: "POST" });
   setTimeout(() => { throw new Error("boom in render"); });
   const x = new XMLHttpRequest(); x.open("GET", "/api/coupons"); x.send();
 };
@@ -52,6 +53,7 @@ document.getElementById("submit").onclick = async () => {
     return res.end("Bad Gateway: upstream timeout");
   }
   if (req.url === "/api/coupons") { res.statusCode = 404; return res.end("no coupons"); }
+  if (req.url === "/api/coupon/apply") { res.setHeader("content-type", "application/json"); res.setHeader("x-request-id", "req-biz-7"); return res.end(JSON.stringify({ code: 10023, msg: "库存不足", data: null })); }
   if (req.url === "/gh/repos/acme/shop/issues" && req.method === "POST") {
     let body = "";
     req.on("data", (c) => (body += c));
@@ -91,11 +93,15 @@ for (let i = 0; i < 50 && !(await fetch(`${base}/api/health`).then((r) => r.ok).
 
 // ---- Chromium with the extension ----
 const profile = mkdtempSync(path.join(tmpdir(), "pm-e2e-profile-"));
+const downloads = mkdtempSync(path.join(tmpdir(), "pm-e2e-dl-"));
+mkdirSync(path.join(profile, "Default"), { recursive: true });
+writeFileSync(path.join(profile, "Default", "Preferences"), JSON.stringify({ download: { default_directory: downloads, prompt_for_download: false, directory_upgrade: true } }));
 const ext = path.join(root, "packages/extension/dist");
 const chrome = spawn(CHROMIUM, [
-  "--headless=new", `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`,
+  ...(process.env.E2E_HEADFUL ? [] : ["--headless=new"]), `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`,
   `--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--no-first-run", "--no-default-browser-check",
-  "--window-size=1280,800", "about:blank",
+  "--window-size=1280,800", "--use-fake-ui-for-media-stream", "--auto-select-desktop-capture-source=Checkout",
+  "--auto-select-tab-capture-source-by-title=Checkout", "about:blank",
 ], { stdio: "ignore" });
 
 async function cdpTargets() {
@@ -119,14 +125,15 @@ class Cdp {
     this.ws.send(JSON.stringify({ id, method, params }));
     return new Promise((r, j) => this.waiters.set(id, (m) => (m.error ? j(new Error(`${method}: ${m.error.message}`)) : r(m.result))));
   }
-  async eval(expr) {
-    const r = await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+  async eval(expr, userGesture = false) {
+    const r = await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true, userGesture });
     if (r.exceptionDetails) throw new Error(`eval failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
     return r.result.value;
   }
   close() { this.ws.close(); }
 }
 
+class Held extends Error {}
 let ok = false;
 try {
   let sw;
@@ -159,6 +166,13 @@ try {
     await sleep(200);
   }
 
+  if (process.env.E2E_HOLD) {
+    // keep browser + server running so a real MCP client can be pointed at them
+    console.log(`READY mcp=${base}/mcp token=${TOKEN}`);
+    await new Promise((r) => { process.on("SIGTERM", r); process.on("SIGINT", r); });
+    throw new Held();
+  }
+
   console.log("MCP (as Claude Code would call it):");
   const mcp = async (name, args = {}) => {
     const r = await fetch(`${base}/mcp`, {
@@ -177,6 +191,7 @@ try {
   check(snap.includes("uncaught error: Uncaught Error: boom in render"), "snapshot has the uncaught error");
   check(snap.includes("xhr GET http://127.0.0.1:5179/api/coupons → 404"), "snapshot has the XHR 404");
   check(snap.includes('click button#submit "提交订单"'), "snapshot has the click");
+  check(snap.includes("POST http://127.0.0.1:5179/api/coupon/apply → 200") && snap.includes("biz_code=10023 biz_msg=库存不足"), "snapshot flags HTTP 200 with business code 10023");
   check(snap.includes("app-version: 3.4.1") && snap.includes("__APP_VERSION__: 3.4.1-e2e"), "snapshot has app version from meta + global");
   check(snap.includes("alert: 网络繁忙"), "snapshot outline has the on-screen alert");
   check(snap.includes("token=REDACTED") && !snap.includes("abc123"), "token query param is redacted");
@@ -214,32 +229,97 @@ try {
   await panel.eval(`document.getElementById("tab-report").click()`);
   await sleep(300);
   await panel.eval(`document.getElementById("r-draft").click()`);
-  await sleep(1200);
+  await sleep(1500);
   const title = await panel.eval(`document.getElementById("r-title").value`);
   check(title === "提交订单一直提示网络繁忙", "Report tab drafts from notes");
   const evidence = await panel.eval(`document.getElementById("r-evidence").value`);
   check(evidence.includes("POST /api/orders → 502 (x-request-id=req-e2e-42)"), "draft evidence carries the trace id");
+  check(evidence.includes('POST /api/coupon/apply → 200 code=10023 "库存不足"'), "draft evidence carries the business error code");
   check((await panel.eval(`document.getElementById("r-actual").value`)).includes("/api/orders → 502"), "draft 'actual' leads with the 502, not the 404");
-  check(!(await panel.eval(`document.getElementById("r-shot-preview").hidden`)), "screenshot preview shown");
+  check((await panel.eval(`document.querySelectorAll("#m-gallery img").length`)) === 1, "drafting took a first screenshot");
+  await panel.eval(`document.getElementById("m-shot").click()`);
+  await sleep(800);
+  check((await panel.eval(`document.querySelectorAll("#m-gallery img").length`)) === 2, "second screenshot added to the gallery");
+
+  // recording: real tab capture needs a person to click the toolbar icon, so here
+  // the screen picker is stood in by an animated canvas; everything after the
+  // video source (MediaRecorder, preview, export, report) is the real code path.
+  await panel.eval(`(() => {
+    const c = Object.assign(document.createElement("canvas"), { width: 640, height: 400 });
+    const g = c.getContext("2d"); let n = 0;
+    setInterval(() => { g.fillStyle = n % 2 ? "#2f6feb" : "#d64545"; g.fillRect(0, 0, 640, 400); g.fillStyle = "#fff"; g.font = "48px sans-serif"; g.fillText("frame " + n++, 40, 200); }, 66);
+    navigator.mediaDevices.getDisplayMedia = async () => c.captureStream(15);
+  })()`);
+  await panel.eval(`document.getElementById("m-rec").click()`, true);
+  await sleep(1500);
+  const recStatus = await panel.eval(`document.getElementById("m-status").textContent + " | " + document.getElementById("m-rec").textContent`);
+  console.log(`    recorder: ${recStatus}`);
+  const recording = await panel.eval(`document.getElementById("m-rec").classList.contains("rec-on")`);
+  if (recording) {
+    await shop.eval(`document.getElementById("submit").click()`);
+    await sleep(2500);
+    await panel.eval(`document.getElementById("m-rec").click()`);
+    await sleep(1000);
+    check(!(await panel.eval(`document.getElementById("m-recording").hidden`)), "recording finished and is shown in the panel");
+  } else {
+    console.log("    (recording not available in this headless run; skipping recording checks)");
+  }
+  writeFileSync(path.join(shotDir, "panel-report.png"), Buffer.from((await panel.send("Page.captureScreenshot", { captureBeyondViewport: true })).data, "base64"));
+
+  // export
+  await panel.eval(`document.getElementById("r-export").click()`);
+  let exported = [];
+  for (let i = 0; i < 40; i++) {
+    await sleep(250);
+    const root = path.join(downloads, "pagemedic");
+    try {
+      const dirs = readdirSync(root);
+      if (dirs.length) {
+        const dir = path.join(root, dirs[0]);
+        exported = readdirSync(dir).filter((f) => !f.endsWith(".crdownload"));
+        if (exported.includes("report.md") && exported.includes("page-snapshot.json") && (!recording || exported.includes("recording.webm"))) {
+          var exportDir = dir;
+          break;
+        }
+      }
+    } catch {}
+  }
+  check(!!exportDir, `export saved files to Downloads/pagemedic/<folder>: ${exported.join(", ")}`);
+  check(exported.includes("screenshot-1.png") && exported.includes("screenshot-2.png"), "both screenshots exported");
+  if (recording) check(statSync(path.join(exportDir, "recording.webm")).size > 1000, "recording.webm exported and not empty");
+  const md = readFileSync(path.join(exportDir, "report.md"), "utf8");
+  writeFileSync(path.join(shotDir, "report.md"), md);
+  check(md.startsWith("# 提交订单一直提示网络繁忙"), "report.md has the title");
+  check(/\| 请求 \| POST \/api\/orders \| HTTP 502 \| x-request-id: req-e2e-42 \|/.test(md), "report.md key messages: 502 with trace id");
+  check(md.includes("HTTP 200 · code 10023") && md.includes("库存不足"), "report.md key messages: business code 10023");
+  check(md.includes("Uncaught Error: boom in render"), "report.md includes the uncaught error");
+  check(md.includes("](screenshot-1.png)") && md.includes("](screenshot-2.png)"), "report.md embeds both screenshots");
+  if (recording) check(md.includes("[recording.webm](recording.webm)") && md.includes("录影期间发生的事件"), "report.md links the recording and lists events during it");
+  check(!md.includes("abc123") && !md.includes("13812345678"), "report.md has no leaked token or phone number");
+
   await panel.eval(`window.confirm = () => true; document.getElementById("r-form").requestSubmit()`);
   await sleep(1200);
   const result = await panel.eval(`document.getElementById("r-result").innerText`);
   check(result.includes("#2") && result.includes("https://github.example/acme/shop/issues/2"), "side panel filed issue #2 and shows the link");
   check(filed[1].title === "提交订单一直提示网络繁忙", "fake GitHub got the side panel's draft");
-  writeFileSync(path.join(shotDir, "panel-report.png"), Buffer.from((await panel.send("Page.captureScreenshot")).data, "base64"));
 
   for (const c of [panel, shop, swc, browser]) c.close();
   ok = true;
   console.log(`\nAll checks passed. Screenshots: ${shotDir}`);
 } catch (e) {
-  console.error(e.message);
-  console.error("--- server log ---\n" + serverLog);
+  if (e instanceof Held) {
+    ok = true;
+  } else {
+    console.error(e.message);
+    console.error("--- server log ---\n" + serverLog);
+  }
 } finally {
   chrome.kill();
   server.kill();
   site.close();
   await sleep(300);
   rmSync(profile, { recursive: true, force: true });
+  rmSync(downloads, { recursive: true, force: true });
   rmSync(work, { recursive: true, force: true });
   process.exit(ok ? 0 : 1);
 }
