@@ -22,7 +22,7 @@ export async function writeExport(
     await writeFile(path.join(dir, "page-snapshot.json"), JSON.stringify(input.snapshot, null, 2));
     files.push("page-snapshot.json");
   }
-  const markdown = reportMarkdown({ draft: input.draft, snapshot: input.snapshot, generatedAt: now, lang: input.lang ?? "zh", screenshots });
+  const markdown = reportMarkdown({ draft: input.draft, snapshot: input.snapshot, generatedAt: now, lang: input.lang ?? "en", screenshots });
   await writeFile(path.join(dir, "report.md"), markdown);
   files.unshift("report.md");
   return { dir, files, markdown };

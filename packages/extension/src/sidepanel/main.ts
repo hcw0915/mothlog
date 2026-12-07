@@ -1,7 +1,7 @@
 import { formatBytes, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
-import { t } from "../i18n";
+import { initLang, isLang, lang, LANGS, setLang, t } from "../i18n";
 import { activeTab, takeScreenshot, takeSnapshot } from "../page";
 import { Recorder, type Recording } from "../recorder";
 import { composeWithDevtools } from "../devtools-overlay";
@@ -29,12 +29,12 @@ function labels() {
   text("tab-report", t("tabReport"));
   text("setup-text", t("notConfigured"));
   text("setup-open", t("openOptions"));
-  $<HTMLTextAreaElement>("ask-input").placeholder = t("askPlaceholder");
+  $<HTMLTextAreaElement>("ask-input").placeholder = t(info && !info.llm ? "askPlaceholderKb" : "askPlaceholder");
   text("ask-send", t("send"));
   text("ask-page-label", t("attachPage"));
   text("ask-shot-label", t("attachShot"));
-  text("ask-hint-title", t("kbOnlyTitle"));
-  text("ask-hint-text", t("kbOnlyHint"));
+  text("ask-hint-text", `${t("kbOnlyHint")} ${t("newSession")}`);
+  text("conn-test", t("connTest"));
   text("mcp-copy", t("copy"));
   text("inspect-refresh", t("refresh"));
   text("inspect-copy", t("copyLog"));
@@ -42,7 +42,25 @@ function labels() {
   text("f-network", t("fNetwork"));
   text("f-console", t("fConsole"));
   text("f-all", t("fAll"));
+  text("r-intro", t("rIntro"));
+  text("h-step1", t("step1"));
   text("l-notes", t("notes"));
+  $<HTMLTextAreaElement>("r-notes").placeholder = t("notesPh");
+  $<HTMLTextAreaElement>("r-expected").placeholder = t("expectedPh");
+  text("m-hint", t("mHint"));
+  text("h-step3", t("step3"));
+  text("r-form-hint", t($<HTMLInputElement>("r-title").value ? "formHint" : "formEmpty"));
+  text("r-auto", t("autoFilled"));
+  text("r-auto-hint", t("autoHint"));
+  text("t-title", t("titleHint"));
+  text("t-steps", t("stepsHint"));
+  text("t-actual", t("actualHint"));
+  text("t-evidence", t("evidenceHint"));
+  text("t-environment", t("envHint"));
+  text("o-critical", t("sevCritical"));
+  text("o-major", t("sevMajor"));
+  text("o-minor", t("sevMinor"));
+  text("o-trivial", t("sevTrivial"));
   text("r-draft", t("makeDraft"));
   text("r-draft-ai", t("makeDraftAi"));
   for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
@@ -98,13 +116,64 @@ function applyInfo() {
   if (!info || !api) return;
   const hasModel = !!info.llm;
   $("ask-hint").hidden = hasModel;
+  $<HTMLTextAreaElement>("ask-input").placeholder = t(hasModel ? "askPlaceholder" : "askPlaceholderKb");
   $("r-draft-ai").hidden = !hasModel;
   for (const el of document.querySelectorAll<HTMLElement>(".model-only")) el.hidden = !hasModel;
   const s = api.settings;
-  $("mcp-cmd").textContent = `claude mcp add --transport http bugadar ${s.serverUrl}/mcp --header "Authorization: Bearer ${s.token}"`;
+  // the token stays out of screenshots and recordings; Copy puts the real one on the clipboard
+  $("mcp-cmd").textContent = mcpCommand(s.serverUrl, `${s.token.slice(0, 4)}••••••••`);
+  renderConn();
   const sel = $<HTMLSelectElement>("r-tracker");
   sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
   $("r-tracker-row").hidden = info.trackers.length === 0;
+}
+
+const mcpCommand = (url: string, token: string) => `claude mcp add --scope user --transport http bugadar ${url}/mcp --header "Authorization: Bearer ${token}"`;
+
+function ago(ms: number): string {
+  const s = Math.max(1, Math.round(ms / 1000));
+  if (s < 60) return t("agoS", { n: String(s) });
+  if (s < 3600) return t("agoM", { n: String(Math.round(s / 60)) });
+  return t("agoH", { n: String(Math.round(s / 3600)) });
+}
+
+/** The three links that have to work for Claude to see this page. */
+function renderConn(serverOk = true) {
+  const m = info?.mcp;
+  const linked = !!m?.lastAt;
+  const checks: Array<[boolean, string, string]> = [
+    [serverOk, t("connServer"), api?.settings.serverUrl ?? ""],
+    [serverOk && !!info?.browserConnected, t("connBridge"), ""],
+    [linked, t("connMcp"), linked ? t("connMcpSeen", { ago: ago(Date.now() - m!.lastAt!), client: m!.client ?? "MCP", tool: m!.lastTool ? ` · ${m!.lastTool}` : "" }) : t("connMcpNever")],
+  ];
+  $("conn-checks").replaceChildren(
+    ...checks.map(([ok, label, note]) => {
+      const li = document.createElement("li");
+      li.className = ok ? "ok" : "bad";
+      li.append(Object.assign(document.createElement("span"), { className: "mark", textContent: ok ? "✓" : "✗" }), document.createTextNode(` ${label}`));
+      if (note) li.append(Object.assign(document.createElement("span"), { className: "muted", textContent: ` — ${note}` }));
+      return li;
+    }),
+  );
+  text("ask-hint-title", linked ? t("hintLinked") : t("hintNotLinked"));
+  $("mcp-setup").hidden = linked;
+  const d = $<HTMLDetailsElement>("ask-hint");
+  if (!d.dataset.touched) d.open = !linked;
+}
+
+async function testConnection() {
+  if (!api) return;
+  const btn = $<HTMLButtonElement>("conn-test");
+  btn.disabled = true;
+  try {
+    info = await api.info();
+    renderConn(true);
+  } catch {
+    renderConn(false);
+  } finally {
+    btn.disabled = false;
+    text("conn-meta", t("connChecked", { time: new Date().toLocaleTimeString([], { hour12: false }) }));
+  }
 }
 
 /** Keeps the bridge stream open so the server (and Claude over MCP) can read this page. */
@@ -203,6 +272,15 @@ async function ask(question: string) {
   if (!info.llm) {
     try {
       addKb(await api.searchKb(question));
+      // MCP mode: Claude can only be asked from Claude Code, so hand the question over
+      const note = addMessage("assistant");
+      note.append(Object.assign(document.createElement("p"), { className: "muted", textContent: t("askViaClaude") }));
+      const tab = await activeTab().catch(() => undefined);
+      const prompt = t("claudePrompt", { title: tab?.title || tab?.url || "", q: question });
+      note.append(Object.assign(document.createElement("pre"), { className: "prompt", textContent: prompt }));
+      const copy = Object.assign(document.createElement("button"), { className: "primary", textContent: t("copyForClaude") });
+      copy.addEventListener("click", () => void navigator.clipboard.writeText(prompt).then(() => (copy.textContent = t("copied"))));
+      note.append(copy);
     } catch (e) {
       addMessage("error", (e as Error).message);
     }
@@ -353,7 +431,9 @@ function fillDraft(d: IssueDraft) {
   $<HTMLInputElement>("r-title").value = d.title;
   $<HTMLTextAreaElement>("r-summary").value = d.summary;
   $<HTMLTextAreaElement>("r-steps").value = d.steps.join("\n");
-  $<HTMLTextAreaElement>("r-expected").value = d.expected;
+  // "expected" is asked up top in the user's own words; keep theirs unless the model wrote one
+  if (d.expected) $<HTMLTextAreaElement>("r-expected").value = d.expected;
+  text("r-form-hint", t("formHint"));
   $<HTMLTextAreaElement>("r-actual").value = d.actual;
   $<HTMLSelectElement>("r-severity").value = d.severity;
   $<HTMLTextAreaElement>("r-environment").value = d.environment.join("\n");
@@ -579,11 +659,37 @@ async function createIssue() {
 }
 
 // ---------- wiring ----------
+function fillLangPicker() {
+  const sel = $<HTMLSelectElement>("lang-select");
+  sel.replaceChildren(...LANGS.map(([v, name]) => Object.assign(document.createElement("option"), { value: v, textContent: name })));
+  sel.value = lang();
+}
+/** Re-label everything after a language change, without losing what is on screen. */
+function relabel() {
+  labels();
+  fillLangPicker();
+  if (lastSnapshot) renderInspect(lastSnapshot);
+  showRecording();
+  if (info) applyInfo();
+}
+$("lang-select").addEventListener("change", (ev) => {
+  const v = (ev.target as HTMLSelectElement).value;
+  if (isLang(v)) void setLang(v).then(relabel);
+});
 labels();
 for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab!));
 $("setup-open").addEventListener("click", () => chrome.runtime.openOptionsPage());
+$("conn-test").addEventListener("click", () => void testConnection());
+$("ask-hint").addEventListener("toggle", (ev) => {
+  if ((ev as ToggleEvent).isTrusted) $("ask-hint").dataset.touched = "1";
+});
+// keep the check current: it turns green as soon as Claude calls in
+setInterval(() => {
+  if (api && !document.hidden && !$("ask-hint").hidden) void testConnection();
+}, 10_000);
 $("mcp-copy").addEventListener("click", async () => {
-  await navigator.clipboard.writeText($("mcp-cmd").textContent ?? "");
+  if (!api) return;
+  await navigator.clipboard.writeText(mcpCommand(api.settings.serverUrl, api.settings.token));
   text("mcp-copy", t("copied"));
   setTimeout(() => text("mcp-copy", t("copy")), 1500);
 });
@@ -633,6 +739,14 @@ chrome.tabs.onActivated.addListener(() => void showActivePage());
 chrome.tabs.onUpdated.addListener((_id, change) => {
   if (change.title || change.url) void showActivePage();
 });
-chrome.storage.onChanged.addListener(() => void connect());
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.lang) {
+    const v = changes.lang.newValue;
+    if (isLang(v) && v !== lang()) void initLang().then(relabel);
+    if (Object.keys(changes).length === 1) return;
+  }
+  void connect();
+});
+void initLang().then(relabel);
 void showActivePage();
 void connect();

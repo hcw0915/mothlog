@@ -163,7 +163,7 @@ export function buildMcpServer(s: Services): McpServer {
       title: "Export a Markdown report",
       description:
         "Save a Markdown report of the live page to this machine: your draft plus a table of key messages (errors, failed requests, HTTP status and business error codes, trace ids), request details with response bodies, stacks, a screenshot and the full timeline. Returns the folder path and the Markdown. (Screen recordings are made from the side panel, not here.)",
-      inputSchema: { ...draftShape, attach_screenshot: z.boolean().optional().describe("Default true."), lang: z.enum(["zh", "en"]).optional().describe("Report language, default zh.") },
+      inputSchema: { ...draftShape, attach_screenshot: z.boolean().optional().describe("Default true."), lang: z.enum(["en", "zh-CN", "zh-TW", "zh"]).optional().describe("Report language: en (default), zh-CN (Simplified Chinese) or zh-TW (Traditional Chinese). Match the language the user writes in.") },
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async (args) => {

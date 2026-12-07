@@ -22,6 +22,16 @@ describe("heuristicDraft", () => {
     expect(heuristicDraft(sampleSnapshot(), "提交订单一直失败\n更多细节").title).toBe("提交订单一直失败");
   });
 
+  it("merges repeated clicks and repeated failures", () => {
+    const s = sampleSnapshot();
+    const again = s.events.filter((e) => e.kind === "click" || e.kind === "request").slice(-2).map((e) => ({ ...e, time: e.time + 5000 }));
+    s.events.push(...again);
+    const d = heuristicDraft(s);
+    expect(d.steps.at(-1)).toBe('Click button "提交订单" (2×)');
+    expect(new Set(d.evidence).size).toBe(d.evidence.length);
+    expect(d.summary).toMatch(/distinct problem\(s\) on Checkout \(\d+ occurrences\)/);
+  });
+
   it("works without a snapshot", () => {
     const d = heuristicDraft(undefined, "");
     expect(d.title).toBe("page: problem report");

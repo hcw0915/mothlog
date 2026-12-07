@@ -10,6 +10,7 @@
     <header class="bar">
       <span id="status" class="status" title=""></span>
       <span id="page" class="page"></span>
+      <select id="lang-select" class="lang" aria-label="Language"></select>
     </header>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="ask" aria-selected="true" id="tab-ask"></button>
@@ -23,9 +24,13 @@
     <section id="pane-ask" class="pane">
       <details id="ask-hint" class="hint" hidden>
         <summary id="ask-hint-title"></summary>
-        <p id="ask-hint-text"></p>
-        <pre id="mcp-cmd" class="cmd"></pre>
-        <button id="mcp-copy" class="small"></button>
+        <ul id="conn-checks" class="checks"></ul>
+        <div class="row"><button id="conn-test" class="small"></button><span id="conn-meta" class="muted"></span></div>
+        <div id="mcp-setup">
+          <p id="ask-hint-text"></p>
+          <pre id="mcp-cmd" class="cmd"></pre>
+          <button id="mcp-copy" class="small"></button>
+        </div>
       </details>
       <div id="chat" class="chat" aria-live="polite"></div>
       <form id="ask-form" class="composer">
@@ -56,14 +61,13 @@
     </section>
 
     <section id="pane-report" class="pane" hidden>
+      <p id="r-intro" class="muted intro"></p>
+      <h3 id="h-step1"></h3>
       <label class="field"><span id="l-notes"></span><textarea id="r-notes" rows="2"></textarea></label>
-      <div class="row">
-        <button id="r-draft"></button>
-        <button id="r-draft-ai" hidden></button>
-        <span id="r-draft-status" class="muted"></span>
-      </div>
+      <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
 
       <h3 id="h-media"></h3>
+      <p id="m-hint" class="muted small-text"></p>
       <div class="row">
         <button id="m-shot"></button>
         <button id="m-rec"></button>
@@ -79,21 +83,31 @@
       </div>
 
       <form id="r-form">
-        <label class="field"><span id="l-title"></span><input id="r-title" required /></label>
-        <label class="field"><span id="l-summary"></span><textarea id="r-summary" rows="2"></textarea></label>
-        <label class="field"><span id="l-steps"></span><textarea id="r-steps" rows="4"></textarea></label>
-        <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
-        <label class="field"><span id="l-actual"></span><textarea id="r-actual" rows="2"></textarea></label>
+        <h3 id="h-step3"></h3>
+        <div class="row">
+          <button type="button" id="r-draft" class="primary"></button>
+          <button type="button" id="r-draft-ai" hidden></button>
+          <span id="r-draft-status" class="muted"></span>
+        </div>
+        <p id="r-form-hint" class="muted small-text"></p>
+        <label class="field"><span id="l-title"></span><input id="r-title" required /><small id="t-title" class="muted"></small></label>
         <label class="field"><span id="l-severity"></span>
           <select id="r-severity">
-            <option value="critical">critical</option>
-            <option value="major">major</option>
-            <option value="minor" selected>minor</option>
-            <option value="trivial">trivial</option>
+            <option value="critical" id="o-critical"></option>
+            <option value="major" id="o-major"></option>
+            <option value="minor" id="o-minor" selected></option>
+            <option value="trivial" id="o-trivial"></option>
           </select>
         </label>
-        <label class="field"><span id="l-environment"></span><textarea id="r-environment" rows="3"></textarea></label>
-        <label class="field"><span id="l-evidence"></span><textarea id="r-evidence" rows="3"></textarea></label>
+        <details class="auto">
+          <summary id="r-auto"></summary>
+          <p id="r-auto-hint" class="muted small-text"></p>
+          <label class="field"><span id="l-summary"></span><textarea id="r-summary" rows="2"></textarea></label>
+          <label class="field"><span id="l-steps"></span><textarea id="r-steps" rows="4"></textarea><small id="t-steps" class="muted"></small></label>
+          <label class="field"><span id="l-actual"></span><textarea id="r-actual" rows="2"></textarea><small id="t-actual" class="muted"></small></label>
+          <label class="field"><span id="l-evidence"></span><textarea id="r-evidence" rows="3"></textarea><small id="t-evidence" class="muted"></small></label>
+          <label class="field"><span id="l-environment"></span><textarea id="r-environment" rows="3"></textarea><small id="t-environment" class="muted"></small></label>
+        </details>
         <div class="row">
           <button type="button" id="r-export" class="primary"></button>
           <button type="button" id="r-copy"></button>

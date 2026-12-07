@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHROMIUM = process.env.CHROMIUM;
 if (!CHROMIUM) throw new Error("Set CHROMIUM to a Chromium binary (branded Chrome ignores --load-extension).");
-const SITE_PORT = 5179, SERVER_PORT = 8799, CDP_PORT = 9339;
+const SITE_PORT = Number(process.env.E2E_SITE_PORT ?? 5189), SERVER_PORT = 8799, CDP_PORT = 9339;
 const TOKEN = "e2e-token-0123456789abcdefghij";
 const shotDir = process.env.E2E_OUT ?? mkdtempSync(path.join(tmpdir(), "pm-e2e-out-"));
 // E2E_SLOW=3 stretches every pause so a person can follow a headful run
@@ -147,6 +147,8 @@ try {
   const extId = new URL(sw.url).host;
   console.log(`extension ${extId}`);
   const swc = await Cdp.open(sw.webSocketDebuggerUrl);
+  // the worker's extension APIs can lag its debug target by a moment
+  for (let i = 0; i < 40 && !(await swc.eval(`typeof chrome.storage !== "undefined"`)); i++) await sleep(100);
   await swc.eval(`chrome.storage.local.set({ serverUrl: "${base}", token: "${TOKEN}" })`);
 
   // open the shop in a tab, interact
@@ -186,14 +188,14 @@ try {
     return r.result.content[0];
   };
   const snap = (await mcp("get_page_snapshot")).text;
-  check(snap.includes("POST http://127.0.0.1:5179/api/orders → 502"), "snapshot has the failing POST /api/orders 502");
+  check(snap.includes(`POST http://127.0.0.1:${SITE_PORT}/api/orders → 502`), "snapshot has the failing POST /api/orders 502");
   check(snap.includes('"x-request-id":"req-e2e-42"'), "snapshot has the x-request-id");
   check(snap.includes("Bad Gateway: upstream timeout"), "snapshot has the failed response body");
   check(snap.includes("console.error: Order submit failed: 502"), "snapshot has the console error");
   check(snap.includes("uncaught error: Uncaught Error: boom in render"), "snapshot has the uncaught error");
-  check(snap.includes("xhr GET http://127.0.0.1:5179/api/coupons → 404"), "snapshot has the XHR 404");
+  check(snap.includes(`xhr GET http://127.0.0.1:${SITE_PORT}/api/coupons → 404`), "snapshot has the XHR 404");
   check(snap.includes('click button#submit "提交订单"'), "snapshot has the click");
-  check(snap.includes("POST http://127.0.0.1:5179/api/coupon/apply → 200") && snap.includes("biz_code=10023 biz_msg=库存不足"), "snapshot flags HTTP 200 with business code 10023");
+  check(snap.includes(`POST http://127.0.0.1:${SITE_PORT}/api/coupon/apply → 200`) && snap.includes("biz_code=10023 biz_msg=库存不足"), "snapshot flags HTTP 200 with business code 10023");
   check(snap.includes("app-version: 3.4.1") && snap.includes("__APP_VERSION__: 3.4.1-e2e"), "snapshot has app version from meta + global");
   check(snap.includes("alert: 网络繁忙"), "snapshot outline has the on-screen alert");
   check(snap.includes("token=REDACTED") && !snap.includes("abc123"), "token query param is redacted");
@@ -203,12 +205,23 @@ try {
   check(kb.includes("下单接口 /api/orders 返回 502"), "knowledge base finds the known issue");
   const created = (await mcp("create_issue", {
     tracker: "github", title: "提交订单返回 502", summary: "结算页提交订单失败", steps: ["打开结算页", "点击提交订单"],
-    expected: "下单成功", actual: "提示网络繁忙", severity: "major", environment: ["URL: http://127.0.0.1:5179/"], evidence: ["POST /api/orders → 502 (x-request-id=req-e2e-42)"],
+    expected: "下单成功", actual: "提示网络繁忙", severity: "major", environment: [`URL: http://127.0.0.1:${SITE_PORT}/`], evidence: ["POST /api/orders → 502 (x-request-id=req-e2e-42)"],
   })).text;
   check(created.includes("Created github issue 1"), "MCP create_issue filed issue #1");
   check(filed[0].auth === "Bearer gh-fake-token" && filed[0].body.includes("<details><summary>Page log"), "fake GitHub got the token and the page log");
 
   console.log("Side panel UI:");
+  await sleep(500);
+  check((await panel.eval(`document.getElementById("tab-report").textContent`)) === "Report", "UI defaults to English");
+  check((await panel.eval(`document.getElementById("mcp-cmd").textContent`)).includes("e2e-••••") && !(await panel.eval(`document.getElementById("mcp-cmd").textContent`)).includes(TOKEN), "MCP command on screen hides the token");
+  check((await panel.eval(`document.getElementById("conn-checks").innerText`)).includes("Claude (MCP)"), "connection check lists server, bridge and Claude");
+  await panel.eval(`document.getElementById("conn-test").click()`);
+  await sleep(600);
+  check((await panel.eval(`document.querySelector("#conn-checks li:last-child").className`)) === "ok", "Test connection sees the MCP calls made above");
+  console.log("    " + (await panel.eval(`document.getElementById("conn-checks").innerText`)).split("\n").join("\n    "));
+  await panel.eval(`(() => { const s = document.getElementById("lang-select"); s.value = "zh-CN"; s.dispatchEvent(new Event("change")); })()`);
+  await sleep(300);
+  check((await panel.eval(`document.getElementById("tab-report").textContent`)) === "报告", "switching to 简体中文 relabels the panel");
   await panel.eval(`document.getElementById("tab-inspect").click()`);
   await sleep(800);
   const problems = await panel.eval(`[...document.querySelectorAll("#events .item .head")].map(l => l.innerText.replace(/\\s+/g, " ")).join("\\n")`);
@@ -310,6 +323,9 @@ try {
   if (recording) check(md.includes("[recording.webm](recording.webm)") && md.includes("录影期间发生的事件"), "report.md links the recording and lists events during it");
   check(!md.includes("abc123") && !md.includes("13812345678"), "report.md has no leaked token or phone number");
 
+  await panel.eval(`(() => { const s = document.getElementById("lang-select"); s.value = "zh-TW"; s.dispatchEvent(new Event("change")); })()`);
+  await sleep(300);
+  check((await panel.eval(`document.getElementById("tab-report").textContent + "|" + document.getElementById("r-export").textContent`)) === "報告|匯出 Markdown", "繁體中文 is available");
   await panel.eval(`window.confirm = () => true; document.getElementById("r-form").requestSubmit()`);
   await sleep(1200);
   const result = await panel.eval(`document.getElementById("r-result").innerText`);

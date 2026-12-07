@@ -45,23 +45,32 @@ export function heuristicDraft(snapshot: PageSnapshot | undefined, notes = ""): 
         ? `${where}: ${describe(first).slice(0, 80)}`
         : `${where}: problem report`);
 
-  const steps = snapshot
+  const raw = snapshot
     ? snapshot.events
         .filter((e) => e.kind === "navigation" || e.kind === "click")
-        .slice(-8)
         .map((e) => (e.kind === "navigation" ? `Open ${pathOf(e.url)}` : `Click ${e.target}`))
     : [];
+  // the same click made again in a row is one step done several times
+  const merged: Array<{ s: string; n: number }> = [];
+  for (const s of raw) {
+    const prev = merged[merged.length - 1];
+    if (prev?.s === s) prev.n++;
+    else merged.push({ s, n: 1 });
+  }
+  const steps = merged.slice(-8).map(({ s, n }) => (n > 1 ? `${s} (${n}×)` : s));
   if (snapshot && !steps.length) steps.push(`Open ${snapshot.url}`);
 
+  // repeats of the same failure are one piece of evidence
+  const evidence = [...new Set(problems.map(describe).filter(Boolean))];
   const server5xx = problems.some((e) => e.kind === "request" && e.status >= 500);
   return {
     title,
-    summary: notes.trim() || (problems.length ? `${problems.length} problem(s) captured on ${where}.` : ""),
+    summary: notes.trim() || (evidence.length ? `${evidence.length} distinct problem(s) on ${where}${problems.length > evidence.length ? ` (${problems.length} occurrences)` : ""}.` : ""),
     steps,
     expected: "",
     actual: first ? describe(first) : "",
     severity: server5xx ? "major" : "minor",
     environment: snapshot ? environmentLines(snapshot) : [],
-    evidence: problems.slice(-10).map(describe).filter(Boolean),
+    evidence: evidence.slice(-10),
   };
 }

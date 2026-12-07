@@ -8,6 +8,7 @@ export interface ServerInfo {
   llm: { id: string; label: string } | null;
   trackers: Array<{ id: string; label: string }>;
   browserConnected: boolean;
+  mcp?: { lastAt?: number; client?: string; lastTool?: string; calls: number };
 }
 
 export class Api {

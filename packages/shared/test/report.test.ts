@@ -24,6 +24,7 @@ describe("reportMarkdown", () => {
       generatedAt: s.capturedAt,
       screenshots: [{ file: "screenshot-1.png", capturedAt: s.capturedAt }],
       recording: { file: "recording.webm", startedAt: s.capturedAt - 6000, endedAt: s.capturedAt, bytes: 2_500_000 },
+      lang: "zh-CN",
     });
     expect(md).toMatch(/^# 提交订单 502\n/);
     expect(md).toContain("- **app-version:** 3.4.1");
@@ -57,6 +58,17 @@ describe("reportMarkdown", () => {
     (s.events[5] as { bodySnippet?: string }).bodySnippet = "```oops```";
     const md = reportMarkdown({ draft, snapshot: s, generatedAt: 0, screenshots: [] });
     expect(md).toContain("````text\n```oops```\n````");
+  });
+});
+
+describe("report languages", () => {
+  it("defaults to English and offers Traditional Chinese", () => {
+    const s = sampleSnapshot();
+    expect(reportMarkdown({ draft, snapshot: s, generatedAt: 0, screenshots: [] })).toContain("## Key messages");
+    const tw = reportMarkdown({ draft, snapshot: s, generatedAt: 0, screenshots: [], lang: "zh-TW" });
+    expect(tw).toContain("## 關鍵訊息");
+    expect(tw).toContain("## 重現步驟");
+    expect(reportMarkdown({ draft, snapshot: s, generatedAt: 0, screenshots: [], lang: "zh" })).toContain("## 关键讯息");
   });
 });
 

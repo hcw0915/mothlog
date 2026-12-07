@@ -83,6 +83,7 @@ export function buildApp(s: Services): Hono {
       llm: s.llm ? { id: s.llm.id, label: s.llm.label } : null,
       trackers: [...s.trackers.values()].map((t) => ({ id: t.id, label: t.label })),
       browserConnected: s.bridge.connected,
+      mcp: s.mcp,
     }),
   );
 
@@ -165,6 +166,14 @@ export function buildApp(s: Services): Hono {
 
   // MCP over Streamable HTTP, stateless: one server + transport per request.
   app.all("/mcp", async (c) => {
+    // remember who called, for the side panel's connection check (`pnpm doctor` marks itself)
+    if (c.req.method === "POST" && !c.req.header("x-bugadar-doctor")) {
+      const msg = (await c.req.raw.clone().json().catch(() => null)) as { method?: string; params?: { clientInfo?: { name?: string; version?: string }; name?: string } } | null;
+      s.mcp.lastAt = Date.now();
+      s.mcp.calls++;
+      if (msg?.method === "initialize" && msg.params?.clientInfo?.name) s.mcp.client = [msg.params.clientInfo.name, msg.params.clientInfo.version].filter(Boolean).join(" ");
+      if (msg?.method === "tools/call" && msg.params?.name) s.mcp.lastTool = msg.params.name;
+    }
     const server = buildMcpServer(s);
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     await server.connect(transport);

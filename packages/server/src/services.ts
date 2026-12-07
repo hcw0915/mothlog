@@ -7,8 +7,17 @@ import { archiveReport } from "./reports.js";
 import { createTrackers, type Tracker } from "./trackers/index.js";
 
 /** Everything the HTTP routes and the MCP server share. */
+/** When an MCP client (Claude Code, Claude desktop…) last talked to this server; shown in the side panel's connection check. */
+export interface McpActivity {
+  lastAt?: number;
+  client?: string;
+  lastTool?: string;
+  calls: number;
+}
+
 export interface Services {
   config: Config;
+  mcp: McpActivity;
   bridge: Bridge;
   kb: KnowledgeBase;
   llm: LlmProvider | null;
@@ -23,6 +32,7 @@ export function createServices(config: Config, overrides: Partial<Omit<Services,
   const trackers = overrides.trackers ?? createTrackers(config.trackers);
   return {
     config,
+    mcp: { calls: 0 },
     bridge,
     kb,
     llm,

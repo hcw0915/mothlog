@@ -17,7 +17,8 @@
     "init-config": "pnpm --filter @bugadar/server init-config",
     "e2e": "node e2e/run.mjs",
     "browser": "node scripts/browser.mjs",
-    "demo-site": "node e2e/demo-site.mjs"
+    "demo-site": "node e2e/demo-site.mjs",
+    "check": "node scripts/doctor.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

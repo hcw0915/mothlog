@@ -209,3 +209,13 @@ pnpm server
 ```
 
 接着在 `chrome://extensions` 打开开发者模式，选择“加载已解压的扩展”，指向 `packages/extension/dist`，然后在设置页贴上服务地址和 token。Meegle 的设置方式见 [docs/meegle.md](docs/meegle.md)。
+
+## 连不上时
+
+```bash
+pnpm check
+```
+
+逐项检查：设定档、本机服务、token、侧边栏、MCP 端点、Claude Code 注册、Claude 最近一次调用。哪项坏了就给出修法。（不叫 `pnpm doctor`，因为那是 pnpm 内建命令。）
+
+MCP 模式下 Claude 只在 Claude Code 里回答；侧边栏的提问框只查知识库，并提供「复制给 Claude Code」。

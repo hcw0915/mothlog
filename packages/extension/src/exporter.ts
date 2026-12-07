@@ -1,3 +1,4 @@
+import { lang } from "./i18n";
 import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type Screenshot } from "@bugadar/shared";
 import type { Recording } from "./recorder";
 
@@ -14,7 +15,6 @@ export interface Exported {
   markdown: string;
 }
 
-const lang = () => (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
 
 export function buildExport(input: ExportInput, now = Date.now()): { folder: string; markdown: string; names: { shots: string[]; recording?: string } } {
   const folder = exportFolderName(input.draft.title, now);

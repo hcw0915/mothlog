@@ -122,3 +122,18 @@ button.rec-on::before { content: "● "; }
 .rows .label { color: var(--muted); margin-top: 4px; }
 .rows pre.code { margin: 0; padding: 6px 8px; background: var(--soft); border-radius: 6px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
 .rows .empty { padding: 10px 4px; border: none; }
+.lang { width: auto; flex: none; font-size: 12px; padding: 2px 4px; margin-left: auto; background: var(--soft); }
+.checks { list-style: none; margin: 8px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.checks .mark { display: inline-block; width: 14px; font-weight: 700; }
+.checks .ok .mark { color: var(--ok); }
+.checks .bad .mark { color: var(--bad); }
+
+.intro { margin: 0 0 4px; line-height: 1.5; }
+.small-text { font-size: 12px; margin: 0 0 4px; line-height: 1.45; }
+.field small { font-size: 11px; line-height: 1.4; }
+#pane-report h3 { margin: 10px 0 4px; }
+details.auto { border: 1px solid var(--line, #333); border-radius: 6px; padding: 6px 10px; display: flex; flex-direction: column; gap: 8px; }
+details.auto[open] > summary { margin-bottom: 6px; }
+details.auto > summary { cursor: pointer; font-size: 13px; }
+details.auto > .field { margin-top: 8px; }
+.msg pre.prompt { white-space: pre-wrap; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }

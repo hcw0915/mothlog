@@ -2,7 +2,8 @@ import { isProblem, severityOf } from "./events.js";
 import { formatEvent } from "./format.js";
 import type { IssueDraft, PageEvent, PageSnapshot } from "./types.js";
 
-export type ReportLang = "zh" | "en";
+/** "zh" is kept as an alias of "zh-CN". */
+export type ReportLang = "en" | "zh-CN" | "zh-TW" | "zh";
 
 export interface ReportFiles {
   screenshots: Array<{ file: string; capturedAt: number }>;
@@ -17,7 +18,7 @@ export interface ReportInput extends ReportFiles {
 }
 
 const L = {
-  zh: {
+  "zh-CN": {
     generated: "生成时间", page: "页面", overview: "概述", key: "关键讯息", none: "没有捕获到错误或失败的请求。",
     time: "时间", type: "类型", detail: "内容", code: "状态 / 代码", trace: "追踪 ID",
     requests: "请求详情", errors: "错误与堆栈", steps: "复现步骤", expected: "预期", actual: "实际", severity: "严重程度",
@@ -34,6 +35,15 @@ const L = {
     timeline: "Full timeline", url: "URL", took: "Took", biz: "Business code", body: "Response body",
     kinds: { request: "Request", console: "Console", error: "Uncaught error", rejection: "Unhandled rejection", navigation: "Navigation", click: "Click" },
     notSpecified: "(not specified)",
+  },
+  "zh-TW": {
+    generated: "產生時間", page: "頁面", overview: "概述", key: "關鍵訊息", none: "沒有捕捉到錯誤或失敗的請求。",
+    time: "時間", type: "類型", detail: "內容", code: "狀態 / 代碼", trace: "追蹤 ID",
+    requests: "請求詳情", errors: "錯誤與堆疊", steps: "重現步驟", expected: "預期", actual: "實際", severity: "嚴重程度",
+    env: "環境", evidence: "證據", shots: "截圖", rec: "錄影", duration: "時長", during: "錄影期間發生的事件",
+    timeline: "完整時間線", url: "URL", took: "耗時", biz: "業務碼", body: "回應內容",
+    kinds: { request: "請求", console: "Console", error: "未捕捉的錯誤", rejection: "未處理的 Promise", navigation: "跳轉", click: "點擊" },
+    notSpecified: "（未填寫）",
   },
 } as const;
 
@@ -62,7 +72,7 @@ const pathOf = (url: string) => {
 };
 const ids = (t?: Record<string, string>) => (t ? Object.entries(t).map(([k, v]) => `${k}: ${v}`).join("<br>") : "");
 
-function keyRow(e: PageEvent, l: (typeof L)[ReportLang]): string {
+function keyRow(e: PageEvent, l: (typeof L)[keyof typeof L]): string {
   const time = clock(e.time);
   switch (e.kind) {
     case "request": {
@@ -83,7 +93,7 @@ function keyRow(e: PageEvent, l: (typeof L)[ReportLang]): string {
 
 /** A self-contained Markdown report; images and the recording are referenced by relative file name. */
 export function reportMarkdown(input: ReportInput): string {
-  const l = L[input.lang ?? "zh"];
+  const l = L[input.lang === "zh" ? "zh-CN" : input.lang ?? "en"];
   const { draft: d, snapshot: s } = input;
   const out: string[] = [`# ${d.title || "Report"}`, ""];
   out.push(`- **${l.generated}:** ${stamp(input.generatedAt)}`);

@@ -142,6 +142,17 @@ describe("mcp", () => {
     expect(res.status).toBe(401);
   });
 
+  it("reports MCP activity to the side panel's connection check", async () => {
+    const { req } = setup();
+    const before = await (await req("/api/config")).json();
+    expect(before.mcp).toEqual({ calls: 0 });
+    await rpc(req, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude-code", version: "2.1" } });
+    await rpc(req, "tools/call", { name: "search_knowledge_base", arguments: { query: "502" } });
+    const after = await (await req("/api/config")).json();
+    expect(after.mcp).toMatchObject({ client: "claude-code 2.1", lastTool: "search_knowledge_base", calls: 2 });
+    expect(after.mcp.lastAt).toBeGreaterThan(0);
+  });
+
   it("lists the tools", async () => {
     const { req } = setup();
     const init = await rpc(req, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
