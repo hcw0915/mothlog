@@ -242,3 +242,12 @@ details.auto:not([open]) { display: block; }
 #ask-hint { padding: 6px 12px; }
 #ask-hint > summary { font-size: 12px; line-height: 18px; min-height: 18px; }
 #ask-hint .cmd { margin-top: 4px; }
+/* MCP command: highlighted, wraps at spaces, copy button inside the box */
+.cmd-box { position: relative; }
+#mcp-cmd { font-size: 12px; line-height: 1.6; word-break: normal; overflow-wrap: anywhere; padding: 8px 64px 8px 10px; margin: 4px 0 0; border-radius: 8px; }
+.cmd-box #mcp-copy { position: absolute; top: 6px; right: 6px; }
+.cmd .k { color: var(--fg); font-weight: 600; }
+.cmd .f { color: var(--chrome); }
+.cmd .u { color: var(--cc); }
+.cmd .s { color: var(--ok); }
+.cmd .v { color: var(--fg); }

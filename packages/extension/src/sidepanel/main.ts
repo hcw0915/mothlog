@@ -144,7 +144,7 @@ function applyInfo() {
   for (const el of document.querySelectorAll<HTMLElement>(".model-only")) el.hidden = !hasModel;
   const s = api.settings;
   // the token stays out of screenshots and recordings; Copy puts the real one on the clipboard
-  $("mcp-cmd").textContent = mcpCommand(s.serverUrl, `${s.token.slice(0, 4)}••••••••`);
+  $("mcp-cmd").replaceChildren(...highlightShell(mcpCommand(s.serverUrl, `${s.token.slice(0, 4)}••••••••`)));
   renderConn();
   const sel = $<HTMLSelectElement>("r-tracker");
   sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
@@ -161,6 +161,17 @@ function ago(ms: number): string {
 }
 
 /** The three links that have to work for Claude to see this page. */
+/** Colours a shell command: the program and subcommands, --flags, URLs, "quoted values". */
+function highlightShell(cmd: string): Node[] {
+  let words = 0;
+  return (cmd.match(/"[^"]*"|\s+|\S+/g) ?? []).map((tok) => {
+    if (/^\s+$/.test(tok)) return document.createTextNode(tok);
+    const cls = tok.startsWith('"') ? "s" : tok.startsWith("--") ? "f" : /^https?:\/\//.test(tok) ? "u" : words < 3 ? "k" : "v";
+    if (!tok.startsWith("--") && !tok.startsWith('"')) words++;
+    return el("span", cls, tok);
+  });
+}
+
 function renderConn(serverOk = true) {
   const m = info?.mcp;
   const linked = !!m?.lastAt;
