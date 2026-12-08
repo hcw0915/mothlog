@@ -330,7 +330,7 @@ try {
 
   await panel.eval(`(() => { const s = document.getElementById("lang-select"); s.value = "zh-TW"; s.dispatchEvent(new Event("change")); })()`);
   await sleep(300);
-  check((await panel.eval(`document.getElementById("tab-report").textContent + "|" + document.getElementById("r-export").textContent`)) === "報告|匯出 Markdown", "繁體中文 is available");
+  check((await panel.eval(`document.getElementById("tab-report").textContent + "|" + document.getElementById("r-export").textContent`)) === "報告|匯出（含截圖、錄影）", "繁體中文 is available");
   await panel.eval(`window.confirm = () => true; document.getElementById("r-form").requestSubmit()`);
   await sleep(1200);
   const result = await panel.eval(`document.getElementById("r-result").innerText`);

@@ -75,6 +75,7 @@ function labels() {
   text("o-minor", t("sevMinor"));
   text("o-trivial", t("sevTrivial"));
   text("r-draft", t("makeDraft"));
+  $("r-draft").title = t("draftTip");
   text("r-draft-ai", t("makeDraftAi"));
   for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
   text("h-media", t("media"));
