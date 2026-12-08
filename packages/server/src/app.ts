@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono, type Context, type Next } from "hono";
 import { streamSSE } from "hono/streaming";
-import { redactDeep, type BridgeReply, type ChatMessage, type IssueDraft, type PageSnapshot, type Screenshot } from "@bugadar/shared";
+import { redactDeep, type BridgeReply, type ChatMessage, type IssueDraft, type PageSnapshot, type Screenshot } from "@mothlog/shared";
 import { z } from "zod";
 import { heuristicDraft } from "./drafting.js";
 import { buildMcpServer } from "./mcp.js";
@@ -75,7 +75,7 @@ export function buildApp(s: Services): Hono {
     await next();
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true, name: "bugadar" }));
+  app.get("/api/health", (c) => c.json({ ok: true, name: "mothlog" }));
 
   app.get("/api/config", (c) =>
     c.json({
@@ -116,7 +116,7 @@ export function buildApp(s: Services): Hono {
 
   app.post("/api/chat", async (c) => {
     if (!s.llm) {
-      return c.json({ error: "No model is configured for the side panel. Use Bugadar from Claude Code / Claude desktop over MCP, or set llm in config." }, 400);
+      return c.json({ error: "No model is configured for the side panel. Use Mothlog from Claude Code / Claude desktop over MCP, or set llm in config." }, 400);
     }
     const body = ChatBody.parse(await c.req.json());
     const llm = s.llm;
@@ -168,7 +168,7 @@ export function buildApp(s: Services): Hono {
   // MCP over Streamable HTTP, stateless: one server + transport per request.
   app.all("/mcp", async (c) => {
     // remember who called, for the side panel's connection check (`pnpm doctor` marks itself)
-    if (c.req.method === "POST" && !c.req.header("x-bugadar-doctor")) {
+    if (c.req.method === "POST" && !c.req.header("x-mothlog-doctor")) {
       const msg = (await c.req.raw.clone().json().catch(() => null)) as { method?: string; params?: { clientInfo?: { name?: string; version?: string }; name?: string } } | null;
       s.mcp.lastAt = Date.now();
       s.mcp.calls++;

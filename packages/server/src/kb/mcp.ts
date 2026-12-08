@@ -1,4 +1,4 @@
-import type { KbHit } from "@bugadar/shared";
+import type { KbHit } from "@mothlog/shared";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -19,7 +19,7 @@ export interface McpKbOptions {
 }
 
 /**
- * The team's own knowledge-base MCP server. Bugadar is its client: it starts
+ * The team's own knowledge-base MCP server. Mothlog is its client: it starts
  * the server (stdio) or connects to it (HTTP), and calls its search tool.
  *
  * Results are read leniently, since every team's server answers differently:
@@ -35,7 +35,7 @@ export class McpKb implements KnowledgeBase {
 
   private connect(): Promise<{ client: Client; tool: string }> {
     this.client ??= (async () => {
-      const client = new Client({ name: "bugadar", version: "1" });
+      const client = new Client({ name: "mothlog", version: "1" });
       const transport = this.o.url
         ? new StreamableHTTPClientTransport(new URL(this.o.url), {
             requestInit: { headers: Object.fromEntries(Object.entries(this.o.headers).map(([k, v]) => [k, secret(v)])) },

@@ -1,4 +1,4 @@
-import { draftToMarkdown, formatSnapshot, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@bugadar/shared";
+import { draftToMarkdown, formatSnapshot, type CreatedIssue, type IssueAttachments, type IssueDraft } from "@mothlog/shared";
 import { secret, type GithubConfig } from "../config.js";
 import type { Tracker } from "./index.js";
 
@@ -18,9 +18,9 @@ export class GithubTracker implements Tracker {
     const parts = [draftToMarkdown(draft)];
     if (att.snapshot) {
       const log = formatSnapshot(att.snapshot, { maxEvents: 80 }).replaceAll("```", "ʼʼʼ");
-      parts.push("", "<details><summary>Page log captured by Bugadar</summary>", "", "```text", log.slice(0, 50_000), "```", "", "</details>");
+      parts.push("", "<details><summary>Page log captured by Mothlog</summary>", "", "```text", log.slice(0, 50_000), "```", "", "</details>");
     }
-    if (att.screenshot) parts.push("", "_A screenshot was captured and saved with the local Bugadar report._");
+    if (att.screenshot) parts.push("", "_A screenshot was captured and saved with the local Mothlog report._");
     return parts.join("\n");
   }
 
@@ -32,7 +32,7 @@ export class GithubTracker implements Tracker {
         authorization: `Bearer ${secret(this.cfg.token)}`,
         "x-github-api-version": "2022-11-28",
         "content-type": "application/json",
-        "user-agent": "bugadar",
+        "user-agent": "mothlog",
       },
       body: JSON.stringify({ title: draft.title, body: this.buildBody(draft, att), labels: this.cfg.labels }),
       signal: AbortSignal.timeout(20_000),

@@ -1,4 +1,4 @@
-import type { ChatMessage, IssueDraft, KbHit, PageSnapshot, Screenshot } from "@bugadar/shared";
+import type { ChatMessage, IssueDraft, KbHit, PageSnapshot, Screenshot } from "@mothlog/shared";
 import type { LlmConfig } from "../config.js";
 import { AnthropicProvider } from "./anthropic.js";
 

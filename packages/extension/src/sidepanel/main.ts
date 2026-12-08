@@ -1,4 +1,4 @@
-import { formatBytes, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@bugadar/shared";
+import { formatBytes, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@mothlog/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { initLang, isLang, lang, LANGS, setLang, t } from "../i18n";
@@ -151,7 +151,7 @@ function applyInfo() {
   $("r-tracker-row").hidden = info.trackers.length === 0;
 }
 
-const mcpCommand = (url: string, token: string) => `claude mcp add --scope user --transport http bugadar ${url}/mcp --header "Authorization: Bearer ${token}"`;
+const mcpCommand = (url: string, token: string) => `claude mcp add --scope user --transport http mothlog ${url}/mcp --header "Authorization: Bearer ${token}"`;
 
 function ago(ms: number): string {
   const s = Math.max(1, Math.round(ms / 1000));
@@ -328,7 +328,7 @@ function renderFlow() {
 }
 
 function renderPrompts() {
-  const short = (p: string) => p.replace(/^用 Bugadar\s*/, "").replace(/^Use Bugadar to\s*(\w)/, (_, c: string) => c.toUpperCase());
+  const short = (p: string) => p.replace(/^用 Mothlog\s*/, "").replace(/^Use Mothlog to\s*(\w)/, (_, c: string) => c.toUpperCase());
   $("g-prompts").replaceChildren(
     ...(["gP1", "gP2", "gP3"] as const).map((k) => {
       const li = Object.assign(document.createElement("li"), { tabIndex: 0, title: t(k) });

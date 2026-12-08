@@ -1,4 +1,4 @@
-import type { KbHit } from "@bugadar/shared";
+import type { KbHit } from "@mothlog/shared";
 import { secret } from "../config.js";
 import type { KnowledgeBase } from "./index.js";
 

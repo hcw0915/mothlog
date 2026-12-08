@@ -1,4 +1,4 @@
-import { isProblem, severityOf, type PageEvent } from "@bugadar/shared";
+import { isProblem, severityOf, type PageEvent } from "@mothlog/shared";
 
 /** What the Inspect tab shows: one row per distinct thing, newest last. */
 export type Filter = "problems" | "network" | "console" | "all";

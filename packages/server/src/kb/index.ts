@@ -1,4 +1,4 @@
-import type { KbHit } from "@bugadar/shared";
+import type { KbHit } from "@mothlog/shared";
 import { resolvePath, type KbConfig } from "../config.js";
 import { MarkdownKb } from "./markdown.js";
 import { HttpKb } from "./http.js";

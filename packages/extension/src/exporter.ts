@@ -1,5 +1,5 @@
 import { lang } from "./i18n";
-import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type Screenshot } from "@bugadar/shared";
+import { exportFolderName, reportMarkdown, type IssueDraft, type PageSnapshot, type Screenshot } from "@mothlog/shared";
 import type { Recording } from "./recorder";
 
 export interface ExportInput {
@@ -35,10 +35,10 @@ async function save(url: string, filename: string): Promise<void> {
   await chrome.downloads.download({ url, filename, conflictAction: "uniquify", saveAs: false });
 }
 
-/** Saves report.md + screenshots + recording + raw snapshot into Downloads/bugadar/<folder>/. */
+/** Saves report.md + screenshots + recording + raw snapshot into Downloads/mothlog/<folder>/. */
 export async function exportToDownloads(input: ExportInput): Promise<Exported> {
   const { folder, markdown, names } = buildExport(input);
-  const dir = `bugadar/${folder}`;
+  const dir = `mothlog/${folder}`;
   const urls: string[] = [];
   const blobUrl = (b: Blob) => {
     const u = URL.createObjectURL(b);

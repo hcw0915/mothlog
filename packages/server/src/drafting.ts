@@ -1,4 +1,4 @@
-import { environmentLines, isProblem, problemRank as rank, type IssueDraft, type PageEvent, type PageSnapshot, type ReportLang } from "@bugadar/shared";
+import { environmentLines, isProblem, problemRank as rank, type IssueDraft, type PageEvent, type PageSnapshot, type ReportLang } from "@mothlog/shared";
 
 /** The words the draft writes itself, in the language the panel shows. */
 const W = {

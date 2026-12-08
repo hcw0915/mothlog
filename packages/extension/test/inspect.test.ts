@@ -1,4 +1,4 @@
-import type { PageEvent } from "@bugadar/shared";
+import type { PageEvent } from "@mothlog/shared";
 import { describe, expect, it } from "vitest";
 import { buildRows, summarize, type Labels } from "../src/inspect";
 

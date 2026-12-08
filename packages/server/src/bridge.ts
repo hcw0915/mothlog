@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { BridgeReply, BridgeRequest, PageSnapshot, Screenshot } from "@bugadar/shared";
+import type { BridgeReply, BridgeRequest, PageSnapshot, Screenshot } from "@mothlog/shared";
 
 type Send = (req: BridgeRequest) => Promise<void>;
 
@@ -51,7 +51,7 @@ export class Bridge {
     const client = this.clients.at(-1);
     if (!client) {
       throw new Error(
-        "No browser connected. Open the Bugadar side panel on the page you want to inspect (Chrome toolbar → Bugadar).",
+        "No browser connected. Open the Mothlog side panel on the page you want to inspect (Chrome toolbar → Mothlog).",
       );
     }
     const id = randomUUID();

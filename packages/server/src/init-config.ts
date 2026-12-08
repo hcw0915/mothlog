@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_CONFIG_PATH, REPO_ROOT } from "./config.js";
 
-const target = process.env.BUGADAR_CONFIG ?? DEFAULT_CONFIG_PATH;
+const target = process.env.MOTHLOG_CONFIG ?? DEFAULT_CONFIG_PATH;
 if (existsSync(target)) {
   console.log(`${target} already exists; leaving it alone.`);
 } else {
@@ -24,5 +24,5 @@ Next:
        Server URL: ${url}
        Token:      ${cfg.server.token}
   4. Optional – use it from Claude Code (no API key needed):
-       claude mcp add --transport http bugadar ${url}/mcp --header "Authorization: Bearer ${cfg.server.token}"
+       claude mcp add --transport http mothlog ${url}/mcp --header "Authorization: Bearer ${cfg.server.token}"
 `);

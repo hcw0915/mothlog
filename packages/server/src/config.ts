@@ -29,7 +29,7 @@ const KbConfig = z.discriminatedUnion("type", [
   z
     .object({
       /**
-       * The team's own knowledge-base MCP server. Bugadar connects to it and
+       * The team's own knowledge-base MCP server. Mothlog connects to it and
        * calls its search tool, for the side panel and for Claude alike.
        * Either start it locally (command + args, stdio) or reach it at url.
        */
@@ -148,7 +148,7 @@ export function resolvePath(p: string): string {
   return path.isAbsolute(p) ? p : path.join(REPO_ROOT, p);
 }
 
-export function loadConfig(file = process.env.BUGADAR_CONFIG ?? DEFAULT_CONFIG_PATH): Config {
+export function loadConfig(file = process.env.MOTHLOG_CONFIG ?? DEFAULT_CONFIG_PATH): Config {
   if (!existsSync(file)) {
     throw new Error(`No config at ${file}. Run \`pnpm init-config\` first.`);
   }

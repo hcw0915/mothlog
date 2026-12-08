@@ -1,5 +1,5 @@
 {
-  "name": "@bugadar/extension",
+  "name": "@mothlog/extension",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,6 +13,6 @@
     "esbuild": "^0.28.2"
   },
   "dependencies": {
-    "@bugadar/shared": "workspace:*"
+    "@mothlog/shared": "workspace:*"
   }
 }

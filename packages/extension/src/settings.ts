@@ -14,7 +14,7 @@ export async function saveSettings(s: Settings): Promise<void> {
   await chrome.storage.local.set({ serverUrl: s.serverUrl.replace(/\/+$/, ""), token: s.token.trim() });
 }
 
-/** Only loopback servers are allowed: Bugadar is self-hosted on this machine. */
+/** Only loopback servers are allowed: Mothlog is self-hosted on this machine. */
 export function isLoopback(url: string): boolean {
   try {
     const u = new URL(url);

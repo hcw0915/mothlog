@@ -1,10 +1,10 @@
-import { severityOf, type PageEvent } from "@bugadar/shared";
+import { severityOf, type PageEvent } from "@mothlog/shared";
 
 /**
  * Turns a tab recording into a whole-window recording: a browser frame with the
  * tab title and the live URL across the top, the tab's video below it, and a
  * DevTools-style Network + Console pane docked on the right with the requests,
- * console messages and errors Bugadar captured, in sync. (Tab capture only sees
+ * console messages and errors Mothlog captured, in sync. (Tab capture only sees
  * the page, and the real DevTools window cannot be tab-captured.)
  */
 export interface Composer {
@@ -206,7 +206,7 @@ export async function composeWithDevtools(
     g.textBaseline = "middle";
     g.font = sans(15, 700);
     g.fillStyle = C.text;
-    g.fillText("Bugadar · DevTools", x + 14 * k, hh / 2);
+    g.fillText("Mothlog · DevTools", x + 14 * k, hh / 2);
     const blink = Math.floor(Date.now() / 600) % 2 === 0;
     g.fillStyle = blink ? C.rec : "#7a2620";
     g.beginPath();

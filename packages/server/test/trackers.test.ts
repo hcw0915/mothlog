@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { IssueDraft } from "@bugadar/shared";
+import type { IssueDraft } from "@mothlog/shared";
 import { ConfigSchema } from "../src/config";
 import { GithubTracker } from "../src/trackers/github";
 import { MeegleTracker } from "../src/trackers/meegle";
@@ -87,7 +87,7 @@ describe("GithubTracker", () => {
   it("puts the page log in a collapsed block", () => {
     const t = new GithubTracker({ repo: "a/b", token: "x", labels: ["bug"], apiBase: "https://api.github.com" });
     const body = t.buildBody(draft, { snapshot: sampleSnapshot() });
-    expect(body).toContain("<details><summary>Page log captured by Bugadar</summary>");
+    expect(body).toContain("<details><summary>Page log captured by Mothlog</summary>");
     expect(body).toContain("POST https://shop.example.com/api/orders → 502");
   });
 });

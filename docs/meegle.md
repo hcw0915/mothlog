@@ -1,6 +1,6 @@
 # Meegle / Feishu Project (飞书项目) setup
 
-Bugadar creates defect work items through the Meegle (Feishu Project) OpenAPI
+Mothlog creates defect work items through the Meegle (Feishu Project) OpenAPI
 using a **plugin identity**:
 
 1. In Meegle, open the developer platform and create a plugin. Note its
@@ -33,7 +33,7 @@ using a **plugin identity**:
 }
 ```
 
-What Bugadar calls (the paths below are under `{baseUrl}/open_api`):
+What Mothlog calls (the paths below are under `{baseUrl}/open_api`):
 
 | Step | Request |
 |---|---|

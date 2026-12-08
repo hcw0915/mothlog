@@ -1,5 +1,5 @@
 {
-  "name": "bugadar",
+  "name": "mothlog",
   "private": true,
   "version": "0.1.0",
   "description": "Self-hosted browser side panel for triaging live web issues: ask your knowledge base, inspect the current page, file bug reports.",
@@ -13,8 +13,8 @@
     "build": "pnpm -r build",
     "test": "vitest run",
     "typecheck": "pnpm -r typecheck",
-    "server": "pnpm --filter @bugadar/server start",
-    "init-config": "pnpm --filter @bugadar/server init-config",
+    "server": "pnpm --filter @mothlog/server start",
+    "init-config": "pnpm --filter @mothlog/server init-config",
     "e2e": "node e2e/run.mjs",
     "browser": "node scripts/browser.mjs",
     "demo-site": "node e2e/demo-site.mjs",

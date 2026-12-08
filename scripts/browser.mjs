@@ -1,5 +1,5 @@
 /**
- * Opens a Chromium window with Bugadar already loaded and its settings filled in
+ * Opens a Chromium window with Mothlog already loaded and its settings filled in
  * from config.local.json, on the page you give (default: the demo shop).
  *
  *   pnpm browser [url]
@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const url = process.argv[2] ?? "http://127.0.0.1:5179/";
-const CDP_PORT = Number(process.env.BUGADAR_CDP_PORT ?? 9340);
+const CDP_PORT = Number(process.env.MOTHLOG_CDP_PORT ?? 9340);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function findChromium() {
@@ -82,9 +82,9 @@ for (let i = 0; i < 60 && !sw; i++) {
   sw = (await targets()).find((t) => t.type === "service_worker" && t.url.includes("background.js"));
   if (!sw) await sleep(250);
 }
-if (!sw) throw new Error("Bugadar did not start in Chromium.");
+if (!sw) throw new Error("Mothlog did not start in Chromium.");
 // the worker's extension APIs can lag its debug target by a moment
 for (let i = 0; i < 40 && !(await evalIn(sw.webSocketDebuggerUrl, `typeof chrome.storage !== "undefined"`)); i++) await sleep(250);
 await evalIn(sw.webSocketDebuggerUrl, `chrome.storage.local.set(${JSON.stringify({ serverUrl, token: cfg.server.token })})`);
-console.log(`Bugadar loaded (${new URL(sw.url).host}), settings filled: ${serverUrl}`);
-console.log(`CDP on ${CDP_PORT}. Click the Bugadar toolbar icon (or Alt+Shift+P) to open the side panel.`);
+console.log(`Mothlog loaded (${new URL(sw.url).host}), settings filled: ${serverUrl}`);
+console.log(`CDP on ${CDP_PORT}. Click the Mothlog toolbar icon (or Alt+Shift+P) to open the side panel.`);

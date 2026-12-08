@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { environmentLines, formatSnapshot, type IssueDraft, type Screenshot } from "@bugadar/shared";
+import { environmentLines, formatSnapshot, type IssueDraft, type Screenshot } from "@mothlog/shared";
 import { secret, type LlmConfig } from "../config.js";
 import type { ChatInput, DraftInput, LlmProvider } from "./index.js";
 import { CHAT_SYSTEM, DRAFT_SYSTEM, contextBlock } from "./prompts.js";

@@ -3,18 +3,18 @@
  * XHR and listens for errors, clicks and navigation, then hands each event to
  * the content script as a JSON string. Never throws into the page.
  */
-import { detectBizError, type PageEvent } from "@bugadar/shared";
+import { detectBizError, type PageEvent } from "@mothlog/shared";
 import { EVENT_NAME, GLOBALS_REPLY, GLOBALS_REQUEST } from "./protocol";
 
 declare global {
   interface Window {
-    __bugadarHooked?: boolean;
+    __mothlogHooked?: boolean;
   }
 }
 
 (() => {
-  if (window.__bugadarHooked) return;
-  window.__bugadarHooked = true;
+  if (window.__mothlogHooked) return;
+  window.__mothlogHooked = true;
 
   const TRACE_HEADERS = [
     "x-request-id",

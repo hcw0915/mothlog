@@ -1,5 +1,5 @@
 {
-  "name": "@bugadar/server",
+  "name": "@mothlog/server",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -17,7 +17,7 @@
     "@anthropic-ai/sdk": "^1.17.0",
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@bugadar/shared": "workspace:*",
+    "@mothlog/shared": "workspace:*",
     "hono": "^4.13.23",
     "zod": "^4.6.7"
   }

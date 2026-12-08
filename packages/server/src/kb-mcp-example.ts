@@ -1,7 +1,7 @@
 /**
  * A minimal knowledge-base MCP server over a folder of Markdown files.
  *
- * Bugadar's "mcp" knowledge base talks to whatever MCP server your team uses;
+ * Mothlog's "mcp" knowledge base talks to whatever MCP server your team uses;
  * this one is for trying that out, and a template for writing your own. It has
  * one tool, `search`, that returns [{title, content, source, score}] as JSON.
  *

@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { formatSnapshot, redactDeep, type IssueDraft } from "@bugadar/shared";
+import { formatSnapshot, redactDeep, type IssueDraft } from "@mothlog/shared";
 import { z } from "zod";
 import { heuristicDraft } from "./drafting.js";
 import { writeExport } from "./exports.js";
@@ -16,10 +16,10 @@ const fail = (e: unknown) => ({ content: [{ type: "text" as const, text: `Error:
  */
 export function buildMcpServer(s: Services): McpServer {
   const server = new McpServer(
-    { name: "bugadar", version: "0.1.0" },
+    { name: "mothlog", version: "0.1.0" },
     {
       instructions:
-        "Bugadar reads the web page the user has open in Chrome (via the Bugadar side panel). " +
+        "Mothlog reads the web page the user has open in Chrome (via the Mothlog side panel). " +
         "Use get_page_snapshot first to see the URL, environment, on-screen outline and the recent console/network timeline; " +
         "use get_screenshot to see the page. When requests succeed but the page is still wrong, use get_request_details to read the full request and response and compare them with what is on screen (data bug vs front-end logic bug). Search the team knowledge base with search_knowledge_base before diagnosing. " +
         "To write up a problem: call draft_issue for a prefilled draft, improve it, then export_report to save a Markdown report (key messages, error codes, trace ids, screenshot) on this machine. " +
