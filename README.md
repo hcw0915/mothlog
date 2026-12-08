@@ -144,6 +144,10 @@ title). `packages/server/src/kb-mcp-example.ts` is a minimal server to try it wi
 
 ## Privacy and security
 
+What Mothlog records, where it goes and why it needs each permission:
+[docs/privacy.md](docs/privacy.md).
+
+
 - The server binds to `127.0.0.1`, rejects non-loopback `Host` headers (DNS
   rebinding), rejects requests from web-page origins, and requires the token on
   every route except `/api/health`.
@@ -153,10 +157,11 @@ title). `packages/server/src/kb-mcp-example.ts` is a minimal server to try it wi
   values, JWTs, common API key formats, e-mail addresses, mainland China mobile numbers,
   ID numbers and card-like digit runs.
   Redaction is best effort. Review reports before you file them.
-- Request **bodies you send** are never recorded. Response bodies are kept only for
-  failed requests (the first 2 KB). Values typed into password fields are never recorded.
-- Only pages you open with the extension installed are observed. Nothing is
-  sent anywhere until you ask (side panel action, or a Claude tool call).
+- Requests are recorded with the payload they sent (first 2,000 characters) and
+  the response body (first 4,000 characters). What you type is never recorded,
+  and password fields not at all.
+- Events stay in the tab's memory (the last 1,000). Nothing is sent anywhere
+  until you ask (side panel action, or a Claude tool call).
 - Recordings capture whatever is visible in the tab, and redaction does not
   apply to video. Check a recording before you share it.
 
@@ -215,7 +220,7 @@ Mothlog 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的
 
 **录影**：先在要录的页面上点一下工具栏的 Mothlog 图标（或按 **Alt+Shift+P**），再按「开始录影」。默认录「整个窗口」：上方是浏览器框和网址列，右边是跟影片同步的 DevTools 面板（Network / Console），错误会标红。用 `pnpm browser` 开的专用窗口不需要先点图标。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
 
-所有东西都跑在你自己的电脑上：扩展只连 `127.0.0.1` 上的本机服务，所有密钥都放在服务端，不需要上架商店。
+所有东西都跑在你自己的电脑上：扩展只连 `127.0.0.1` 上的本机服务，所有密钥都放在服务端，不需要上架商店。会记录什么、传到哪里、为什么要那些权限，见[隐私说明](docs/privacy.md#中文)。
 
 ### 两种使用 AI 的方式
 
