@@ -214,3 +214,7 @@ details.auto { background: var(--soft); border: 1px solid var(--line); border-ra
 .pane { gap: 12px; }
 #pane-report h3 { margin: 16px 0 0; padding-top: 16px; }
 .step-head { margin: 16px 0 0; padding-top: 16px; }
+/* step 3: the hint sits on the heading's line, the button stays at the right */
+#pane-report .step-head h3 { flex: none; }
+#r-form-hint { flex: 1; min-width: 0; }
+details.auto:not([open]) { display: block; }
