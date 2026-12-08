@@ -45,8 +45,8 @@ code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-si
 .grow { flex: 1; }
 .muted { color: var(--muted); }
 .notice { margin: 8px 12px 0; padding: 8px 10px; border-radius: 6px; background: var(--soft); border-left: 3px solid var(--warn); }
-.hint { padding: 8px 10px; border-radius: 6px; background: var(--soft); flex: none; }
-.hint summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.hint { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); flex: none; }
+.hint summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .hint p { margin: 6px 0; color: var(--muted); }
 .cmd { font-size: 11px; white-space: pre-wrap; word-break: break-all; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 0 0 6px; }
 .chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
@@ -194,3 +194,5 @@ details.callout > summary::before, details.hint > summary::before, details.auto 
 }
 details[open]:not(.closing) > summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
+/* both boxes at the top of Ask share one line: same padding, chevron column and text start */
+details.callout > summary, details.hint > summary { line-height: 20px; min-height: 20px; }
