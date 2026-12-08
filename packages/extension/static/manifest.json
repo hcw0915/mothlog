@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mothlog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Triage live web issues from a side panel: inspect the page, ask your knowledge base, file bug reports. Talks only to your own local Mothlog server.",
   "minimum_chrome_version": "116",
   "icons": {

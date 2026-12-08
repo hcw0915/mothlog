@@ -8,7 +8,8 @@ import { composeWithDevtools } from "../devtools-overlay";
 import { buildRows, type Filter, type Labels, type Row } from "../inspect";
 import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
-import { renderAbout } from "../links";
+import { renderAbout, version } from "../links";
+import { compareVersions } from "../version";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, v: string) => ($(id).textContent = v);
@@ -149,9 +150,20 @@ function applyInfo() {
   // the token stays out of screenshots and recordings; Copy puts the real one on the clipboard
   $("mcp-cmd").replaceChildren(...highlightShell(mcpCommand(s.serverUrl, `${s.token.slice(0, 4)}••••••••`)));
   renderConn();
+  renderVersionWarn();
   const sel = $<HTMLSelectElement>("r-tracker");
   sel.replaceChildren(...info.trackers.map((tr) => new Option(tr.label, tr.id)));
   $("r-tracker-row").hidden = info.trackers.length === 0;
+}
+
+/** The extension and the server are updated separately; say which one is behind. */
+function renderVersionWarn() {
+  const el = $("version-warn");
+  const ext = version();
+  const srv = info?.version;
+  const cmp = srv ? compareVersions(ext, srv) : 1;
+  el.hidden = cmp === 0;
+  if (cmp !== 0) el.textContent = t(cmp > 0 ? "verServerOld" : "verExtOld", { ext, srv: srv ? ` v${srv}` : t("verUnknown") });
 }
 
 const mcpCommand = (url: string, token: string) => `claude mcp add --scope user --transport http mothlog ${url}/mcp --header "Authorization: Bearer ${token}"`;

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono, type Context, type Next } from "hono";
 import { streamSSE } from "hono/streaming";
@@ -7,6 +8,9 @@ import { z } from "zod";
 import { heuristicDraft } from "./drafting.js";
 import { buildMcpServer } from "./mcp.js";
 import type { Services } from "./services.js";
+
+/** This server's version (packages/server/package.json); the side panel compares it with its own. */
+export const VERSION: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const ChatBody = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).min(1),
@@ -75,10 +79,11 @@ export function buildApp(s: Services): Hono {
     await next();
   });
 
-  app.get("/api/health", (c) => c.json({ ok: true, name: "mothlog" }));
+  app.get("/api/health", (c) => c.json({ ok: true, name: "mothlog", version: VERSION }));
 
   app.get("/api/config", (c) =>
     c.json({
+      version: VERSION,
       appInfo: s.config.appInfo,
       kb: s.kb.kind,
       llm: s.llm ? { id: s.llm.id, label: s.llm.label } : null,

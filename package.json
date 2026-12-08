@@ -1,7 +1,7 @@
 {
   "name": "mothlog",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Self-hosted browser side panel for triaging live web issues: ask your knowledge base, inspect the current page, file bug reports.",
   "license": "MIT",
   "type": "module",

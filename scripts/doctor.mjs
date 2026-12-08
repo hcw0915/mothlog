@@ -54,6 +54,11 @@ if (!res || res.status === 401) {
 const info = await res.json();
 ok("token accepted", `knowledge base: ${info.kb} · model: ${info.llm?.label ?? "none (MCP)"}`);
 
+// 3b. the extension and the server are updated separately
+const extVersion = JSON.parse(readFileSync(path.join(root, "packages/extension/static/manifest.json"), "utf8")).version;
+if (info.version && info.version !== extVersion) bad("versions match", `The server is v${info.version} but the extension in this repo is v${extVersion}. Restart the server (pnpm server), run pnpm build, and reload Mothlog in chrome://extensions.`);
+else ok("versions match", `v${info.version ?? "?"}`);
+
 // 4. side panel
 if (info.browserConnected) ok("side panel connected", "Claude can read the page it is open on");
 else bad("side panel connected", "Open the Mothlog side panel in Chrome (click the toolbar icon or press Alt+Shift+P). Claude reads the page through it.");

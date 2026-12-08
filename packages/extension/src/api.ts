@@ -3,6 +3,8 @@ import { isLoopback, type Settings } from "./settings";
 import { readSse } from "./sse";
 
 export interface ServerInfo {
+  /** missing on servers older than 0.1.1 */
+  version?: string;
   appInfo: { meta: string[]; globals: string[] };
   kb: string;
   llm: { id: string; label: string } | null;
