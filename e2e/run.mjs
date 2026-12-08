@@ -256,9 +256,9 @@ try {
 
   await panel.eval(`document.getElementById("r-notes").value = "提交订单一直提示网络繁忙"`);
   await panel.eval(`document.getElementById("tab-report").click()`);
-  await sleep(300);
-  await panel.eval(`document.getElementById("r-draft").click()`);
-  await sleep(1500);
+  await sleep(1800);
+  check(!(await panel.eval(`document.getElementById("r-draft").classList.contains("primary")`)), "step 3 drafts by itself; refresh is a small secondary button");
+  check((await panel.eval(`document.getElementById("r-severity").value`)) === "critical", "an order that cannot be placed defaults to the top severity");
   const title = await panel.eval(`document.getElementById("r-title").value`);
   check(title === "提交订单一直提示网络繁忙", "Report tab drafts from notes");
   const evidence = await panel.eval(`document.getElementById("r-evidence").value`);

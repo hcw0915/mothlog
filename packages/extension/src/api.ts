@@ -43,7 +43,7 @@ export class Api {
     return (await this.request<{ hits: KbHit[] }>("/api/kb/search", { query })).hits;
   }
 
-  async draft(body: { snapshot?: PageSnapshot; screenshot?: Screenshot; notes?: string; conversation?: ChatMessage[]; useModel: boolean }) {
+  async draft(body: { snapshot?: PageSnapshot; screenshot?: Screenshot; notes?: string; conversation?: ChatMessage[]; useModel: boolean; lang?: string }) {
     return this.request<{ draft: IssueDraft; by: string }>("/api/issue/draft", body);
   }
 

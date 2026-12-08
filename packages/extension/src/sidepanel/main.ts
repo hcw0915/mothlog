@@ -57,7 +57,7 @@ function labels() {
   $<HTMLTextAreaElement>("r-expected").placeholder = t("expectedPh");
   text("m-hint", t("mHint"));
   text("h-step3", t("step3"));
-  text("r-form-hint", t($<HTMLInputElement>("r-title").value ? "formHint" : "formEmpty"));
+  text("r-form-hint", t("formHint"));
   text("r-auto", t("autoFilled"));
   text("r-auto-hint", t("autoHint"));
   text("t-title", t("titleHint"));
@@ -87,7 +87,8 @@ function selectTab(name: string) {
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
   for (const p of ["ask", "inspect", "report"]) $(`pane-${p}`).hidden = p !== name;
   if (name === "inspect") void refreshInspect();
-  if (name === "report" && !$<HTMLInputElement>("r-title").value) void makeDraft(false);
+  // step 3 is always a fresh draft of what the page shows now; nothing to press
+  if (name === "report") void makeDraft(false);
 }
 
 // ---------- connection ----------
@@ -479,17 +480,27 @@ async function refreshInspect() {
 // ---------- report ----------
 const lines = (id: string) => $<HTMLTextAreaElement>(id).value.split("\n").map((l) => l.trim()).filter(Boolean);
 
+// what the person changed by hand survives a re-draft
+const edited = new Set<string>();
+for (const id of ["r-title", "r-severity", "r-summary", "r-steps", "r-actual", "r-evidence", "r-environment"]) {
+  $(id).addEventListener("input", () => edited.add(id));
+  $(id).addEventListener("change", () => edited.add(id));
+}
+const put = (id: string, v: string) => {
+  if (!edited.has(id)) ($(id) as HTMLInputElement).value = v;
+};
+
 function fillDraft(d: IssueDraft) {
-  $<HTMLInputElement>("r-title").value = d.title;
-  $<HTMLTextAreaElement>("r-summary").value = d.summary;
-  $<HTMLTextAreaElement>("r-steps").value = d.steps.join("\n");
+  put("r-title", d.title);
+  put("r-summary", d.summary);
+  put("r-steps", d.steps.join("\n"));
   // "expected" is asked up top in the user's own words; keep theirs unless the model wrote one
   if (d.expected) $<HTMLTextAreaElement>("r-expected").value = d.expected;
   text("r-form-hint", t("formHint"));
-  $<HTMLTextAreaElement>("r-actual").value = d.actual;
-  $<HTMLSelectElement>("r-severity").value = d.severity;
-  $<HTMLTextAreaElement>("r-environment").value = d.environment.join("\n");
-  $<HTMLTextAreaElement>("r-evidence").value = d.evidence.join("\n");
+  put("r-actual", d.actual);
+  put("r-severity", d.severity);
+  put("r-environment", d.environment.join("\n"));
+  put("r-evidence", d.evidence.join("\n"));
 }
 
 function readDraft(): IssueDraft {
@@ -617,19 +628,25 @@ async function freshSnapshot(): Promise<PageSnapshot | undefined> {
   return lastSnapshot ?? undefined;
 }
 
+let autoShotTaken = false;
 async function makeDraft(useModel: boolean) {
   if (!api) return;
   const status = $("r-draft-status");
   status.textContent = t("working");
   try {
     await freshSnapshot();
-    if (!shots.length) await addScreenshot();
+    // one screenshot the first time, so the report has a picture; not again if they removed it
+    if (!autoShotTaken && !shots.length) {
+      autoShotTaken = true;
+      await addScreenshot();
+    }
     const { draft } = await api.draft({
       snapshot: lastSnapshot ?? undefined,
       screenshot: useModel ? shots[0] : undefined,
       notes: $<HTMLTextAreaElement>("r-notes").value,
       conversation: history.length ? history : undefined,
       useModel,
+      lang: lang(),
     });
     fillDraft(draft);
     status.textContent = "";
@@ -726,7 +743,11 @@ function relabel() {
 }
 $("lang-select").addEventListener("change", (ev) => {
   const v = (ev.target as HTMLSelectElement).value;
-  if (isLang(v)) void setLang(v).then(relabel);
+  if (isLang(v))
+    void setLang(v).then(() => {
+      relabel();
+      if (!$("pane-report").hidden) void makeDraft(false);
+    });
 });
 labels();
 for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab!));
@@ -779,6 +800,12 @@ $("inspect-copy").addEventListener("click", async () => {
   setTimeout(() => text("inspect-copy", t("copyLog")), 1500);
 });
 $("r-draft").addEventListener("click", () => void makeDraft(false));
+// the title follows what they write in step 1, as they write it
+let notesTimer: ReturnType<typeof setTimeout> | undefined;
+$("r-notes").addEventListener("input", () => {
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(() => void makeDraft(false), 700);
+});
 $("r-draft-ai").addEventListener("click", () => void makeDraft(true));
 $("m-shot").addEventListener("click", () => void addScreenshot());
 $("m-rec").addEventListener("click", () => void toggleRecording());

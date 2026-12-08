@@ -4,7 +4,7 @@
 - **页面:** Checkout — http://127.0.0.1:5179/
 - **app-version:** 3.4.1
 - **__APP_VERSION__:** 3.4.1-e2e
-- **严重程度:** major
+- **严重程度:** critical
 
 ## 概述
 

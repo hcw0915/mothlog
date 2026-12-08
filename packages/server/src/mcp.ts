@@ -133,13 +133,16 @@ export function buildMcpServer(s: Services): McpServer {
       title: "Draft a defect report from the page",
       description:
         "Build a prefilled defect report (title, steps, expected/actual, severity, environment, evidence) from the live page. Returns JSON you should improve before create_issue.",
-      inputSchema: { notes: z.string().optional().describe("What the user said went wrong.") },
+      inputSchema: {
+        notes: z.string().optional().describe("What the user said went wrong."),
+        lang: z.enum(["en", "zh-CN", "zh-TW", "zh"]).optional().describe("Language of the title, summary and steps: en (default), zh-CN or zh-TW. Match the language the user writes in."),
+      },
       annotations: { readOnlyHint: true },
     },
-    async ({ notes }) => {
+    async ({ notes, lang }) => {
       try {
         const snap = redactDeep(await s.bridge.snapshot());
-        return text(JSON.stringify(heuristicDraft(snap, notes ?? ""), null, 2));
+        return text(JSON.stringify(heuristicDraft(snap, notes ?? "", lang), null, 2));
       } catch (e) {
         return fail(e);
       }

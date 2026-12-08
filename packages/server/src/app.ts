@@ -20,6 +20,7 @@ const DraftBody = z.object({
   notes: z.string().optional(),
   conversation: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string() })).optional(),
   useModel: z.boolean().optional(),
+  lang: z.enum(["en", "zh-CN", "zh-TW", "zh"]).optional(),
 });
 
 const IssueDraftBody = z.object({
@@ -141,7 +142,7 @@ export function buildApp(s: Services): Hono {
   app.post("/api/issue/draft", async (c) => {
     const body = DraftBody.parse(await c.req.json());
     const snapshot = body.snapshot ? redactDeep(body.snapshot as PageSnapshot) : undefined;
-    const base = heuristicDraft(snapshot, body.notes ?? "");
+    const base = heuristicDraft(snapshot, body.notes ?? "", body.lang);
     if (!body.useModel || !s.llm) return c.json({ draft: base, by: "heuristic" });
     const query = body.notes || base.title;
     const kbHits = s.kb.kind === "none" ? [] : await s.kb.search(query, 3).catch(() => []);

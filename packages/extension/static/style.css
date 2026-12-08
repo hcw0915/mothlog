@@ -163,3 +163,6 @@ details.auto > .field { margin-top: 8px; }
 .flow .state { font-size: 11px; }
 .flow .state.ok { color: #34c759; }
 .flow .state.bad { color: #ff9f0a; }
+.step-head { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; }
+#pane-report .step-head h3 { margin: 0; flex: 1; }
+.step-head .small-text { margin: 0; }
