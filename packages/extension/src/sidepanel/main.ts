@@ -836,3 +836,32 @@ chrome.storage.onChanged.addListener((changes) => {
 void initLang().then(relabel);
 void showActivePage();
 void connect();
+
+// ---------- folding boxes open and close with a short height animation ----------
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+for (const d of document.querySelectorAll<HTMLDetailsElement>("details.callout, details.hint, details.auto")) {
+  const summary = d.querySelector("summary")!;
+  let running: Animation | undefined;
+  summary.addEventListener("click", (ev) => {
+    if (still.matches) return;
+    ev.preventDefault();
+    running?.cancel();
+    const from = d.getBoundingClientRect().height;
+    const closing = d.open && !d.classList.contains("closing");
+    if (closing) d.classList.add("closing");
+    else {
+      d.classList.remove("closing");
+      d.open = true;
+    }
+    d.classList.toggle("is-open", !closing);
+    const to = closing ? summary.getBoundingClientRect().height + (d.offsetHeight - d.clientHeight) + parseFloat(getComputedStyle(d).paddingTop) + parseFloat(getComputedStyle(d).paddingBottom) : d.scrollHeight + (d.offsetHeight - d.clientHeight);
+    d.style.overflow = "hidden";
+    running = d.animate({ height: [`${from}px`, `${to}px`] }, { duration: 220, easing: "cubic-bezier(.2,.7,.3,1)" });
+    running.onfinish = () => {
+      if (closing) d.open = false;
+      d.classList.remove("closing");
+      d.style.overflow = "";
+      running = undefined;
+    };
+  });
+}

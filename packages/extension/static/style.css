@@ -185,3 +185,12 @@ details.auto > .field { margin-top: 8px; }
 .callout p { margin: 0; font-size: 12.5px; line-height: 1.5; }
 .callout .ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; }
 .callout .ways b { margin-right: 4px; }
+/* folding boxes: own chevron that turns with the animation */
+details.callout > summary, details.hint > summary, details.auto > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
+details.callout > summary::-webkit-details-marker, details.hint > summary::-webkit-details-marker, details.auto > summary::-webkit-details-marker { display: none; }
+details.callout > summary::before, details.hint > summary::before, details.auto > summary::before {
+  content: ""; width: 6px; height: 6px; flex: none; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .22s cubic-bezier(.2,.7,.3,1); margin: 0 2px;
+}
+details[open]:not(.closing) > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
