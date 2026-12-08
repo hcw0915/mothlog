@@ -238,3 +238,7 @@ details.auto:not([open]) { display: block; }
 .faq { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 .faq-list .prompts { margin: 8px 0 4px; }
 .faq-list .prompts li { background: var(--bg); }
+/* the status row at the top of Ask stays small */
+#ask-hint { padding: 6px 12px; }
+#ask-hint > summary { font-size: 12px; line-height: 18px; min-height: 18px; }
+#ask-hint .cmd { margin-top: 4px; }

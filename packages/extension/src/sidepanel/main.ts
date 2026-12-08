@@ -181,7 +181,8 @@ function renderConn(serverOk = true) {
   renderFlow();
   const bridged = serverOk && !!info?.browserConnected;
   text("ask-hint-title", !bridged ? t("sNotRecording") : linked ? t("hintLinked", { ago: ago(Date.now() - m!.lastAt!) }) : t("hintNotLinked"));
-  $("mcp-setup").hidden = linked;
+  // the add command is always here: for another computer, or to add it again
+  text("ask-hint-text", linked ? t("mcpAgain") : `${t("kbOnlyHint")} ${t("newSession")}`);
   const d = $<HTMLDetailsElement>("ask-hint");
   if (!d.dataset.touched) d.open = !linked;
 }
