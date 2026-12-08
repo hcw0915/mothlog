@@ -1,0 +1,43 @@
+name: Report a problem / 回报问题
+description: Something in Mothlog doesn't work as expected. / Mothlog 哪里不对。
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 发生了什么
+      description: What did you do, what did you expect, and what did you see instead? / 你做了什么、预期看到什么、实际看到什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 重现步骤
+      placeholder: |
+        1. Open the side panel on …
+        2. Click …
+  - type: input
+    id: site
+    attributes:
+      label: Page or site / 在哪个页面
+      description: Leave out anything private (tokens, internal hosts). / 别贴 token 或内部网址。
+  - type: input
+    id: version
+    attributes:
+      label: Mothlog version / 版本
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser / 浏览器
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode / 使用模式
+      options: [MCP, model, unknown]
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of `pnpm check` / `pnpm check` 的结果
+      render: text

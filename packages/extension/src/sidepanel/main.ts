@@ -8,6 +8,7 @@ import { composeWithDevtools } from "../devtools-overlay";
 import { buildRows, type Filter, type Labels, type Row } from "../inspect";
 import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
+import { renderAbout } from "../links";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, v: string) => ($(id).textContent = v);
@@ -42,6 +43,7 @@ function labels() {
     text(`a-${id}`, t(ans));
   }
   text("g-key-open", t("openOptions"));
+  renderAbout($("about"), { github: t("aboutGithub"), report: t("reportBug") }, info ? (info.llm ? "model" : "MCP") : "unknown");
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   const noKb = info?.kb === "none";
   text("kb-hint", noKb ? t("kbNone") : "");
@@ -79,6 +81,7 @@ function labels() {
   text("o-major", t("sevMajor"));
   text("o-minor", t("sevMinor"));
   text("o-trivial", t("sevTrivial"));
+  text("o-other", t("sevOther"));
   text("r-draft-ai", t("makeDraftAi"));
   for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
   text("h-media", t("media"));

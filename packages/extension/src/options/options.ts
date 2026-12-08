@@ -1,5 +1,8 @@
 import { Api } from "../api";
 import { isLoopback, loadSettings, saveSettings } from "../settings";
+import { renderAbout } from "../links";
+
+renderAbout(document.getElementById("about")!, { github: "GitHub", report: "Report a problem" }, "unknown");
 
 const url = document.getElementById("url") as HTMLInputElement;
 const token = document.getElementById("token") as HTMLInputElement;

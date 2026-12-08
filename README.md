@@ -1,5 +1,7 @@
 # Mothlog
 
+[GitHub](https://github.com/hcw0915/mothlog) · [Report a problem](https://github.com/hcw0915/mothlog/issues/new/choose)
+
 A self-hosted Chrome side panel for triaging problems on live web pages.
 
 While you look at a broken page you can, without leaving it:
@@ -182,6 +184,14 @@ e2e/                real-browser end-to-end check
 examples/           sample knowledge base and config fragments
 ```
 
+## Feedback
+
+Found a problem or have an idea? [Open an issue](https://github.com/hcw0915/mothlog/issues/new/choose).
+The **Report a problem** link at the bottom of the side panel (and the settings
+page) opens one with your Mothlog version, Chrome version and mode filled in.
+Pasting the output of `pnpm check` helps a lot. Leave out tokens and internal
+hostnames: issues are public.
+
 ## License
 
 MIT
@@ -274,3 +284,7 @@ pnpm check
 3. **HTTP 搜索服务**。接口格式见上面的 *HTTP knowledge base contract*。
 
 改完重启服务（`pnpm server`），再跑 `pnpm check` 确认。
+
+## 回报问题
+
+遇到问题或有想法，到 [GitHub 开 issue](https://github.com/hcw0915/mothlog/issues/new/choose)。侧边栏和设置页最下面的「回报问题」会直接打开新 issue，并帮你填好 Mothlog 版本、Chrome 版本和使用模式。附上 `pnpm check` 的结果会很有帮助。issue 是公开的，别贴 token 或内部网址。

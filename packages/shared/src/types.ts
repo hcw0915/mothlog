@@ -61,7 +61,7 @@ export interface KbHit {
   score: number;
 }
 
-export type Severity = "critical" | "major" | "minor" | "trivial";
+export type Severity = "critical" | "major" | "minor" | "trivial" | "other";
 
 /** The tracker-independent defect report. Adapters map it to their own fields. */
 export interface IssueDraft {

@@ -26,7 +26,7 @@ const L = {
     timeline: "完整时间线", url: "URL", took: "耗时", biz: "业务码", body: "响应内容",
     kinds: { request: "请求", console: "Console", error: "未捕获错误", rejection: "未处理的 Promise", navigation: "跳转", click: "点击" },
     notSpecified: "（未填写）",
-    sev: { critical: "很严重", major: "严重", minor: "一般", trivial: "轻微" },
+    sev: { critical: "很严重", major: "严重", minor: "一般", trivial: "轻微", other: "其他" },
   },
   en: {
     generated: "Generated", page: "Page", overview: "Summary", key: "Key messages", none: "No errors or failed requests were captured.",
@@ -36,7 +36,7 @@ const L = {
     timeline: "Full timeline", url: "URL", took: "Took", biz: "Business code", body: "Response body",
     kinds: { request: "Request", console: "Console", error: "Uncaught error", rejection: "Unhandled rejection", navigation: "Navigation", click: "Click" },
     notSpecified: "(not specified)",
-    sev: { critical: "Critical", major: "Major", minor: "Minor", trivial: "Trivial" },
+    sev: { critical: "Critical", major: "Major", minor: "Minor", trivial: "Trivial", other: "Other" },
   },
   "zh-TW": {
     generated: "產生時間", page: "頁面", overview: "概述", key: "關鍵訊息", none: "沒有捕捉到錯誤或失敗的請求。",
@@ -46,7 +46,7 @@ const L = {
     timeline: "完整時間線", url: "URL", took: "耗時", biz: "業務碼", body: "回應內容",
     kinds: { request: "請求", console: "Console", error: "未捕捉的錯誤", rejection: "未處理的 Promise", navigation: "跳轉", click: "點擊" },
     notSpecified: "（未填寫）",
-    sev: { critical: "很嚴重", major: "嚴重", minor: "一般", trivial: "輕微" },
+    sev: { critical: "很嚴重", major: "嚴重", minor: "一般", trivial: "輕微", other: "其他" },
   },
 } as const;
 

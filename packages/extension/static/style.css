@@ -251,3 +251,6 @@ details.auto:not([open]) { display: block; }
 .cmd .u { color: var(--cc); }
 .cmd .s { color: var(--ok); }
 .cmd .v { color: var(--fg); }
+.about { margin: 4px 0 0; color: var(--muted); text-align: center; }
+.about a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.about a:hover { color: var(--fg); }
