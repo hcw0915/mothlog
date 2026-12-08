@@ -219,3 +219,23 @@ pnpm check
 逐项检查：设定档、本机服务、token、侧边栏、MCP 端点、Claude Code 注册、Claude 最近一次调用。哪项坏了就给出修法。（不叫 `pnpm doctor`，因为那是 pnpm 内建命令。）
 
 没填 API key（MCP 模式）时，提问页没有对话框：Claude 在 Claude Code 里回答，页面上列出可以直接复制的问法，另有一个搜知识库的框。在设定里填了 Anthropic API key，提问页才会变成和 Claude 的对话框。
+
+### 知识库
+
+知识库是团队整理好的问题和解法：FAQ、已知问题、处理手册。由架设 Bugadar 的人接一次，侧边栏的搜索框和 Claude（通过 MCP 的 `search_knowledge_base`）用的是同一份，一般使用者不用设置。
+
+每个团队放资料的地方不一样，目前能直接接两种，在 `config.local.json` 的 `kb` 里选一种：
+
+1. **Markdown 文件夹**（最简单）。每个 `##` 标题算一条，标题里写上接口路径、错误码或画面上的提示文字，最容易搜到。范例见 `examples/kb/known-issues.md`。
+
+   ```json
+   "kb": { "type": "markdown", "dir": "/path/to/team-kb" }
+   ```
+
+2. **团队已有的搜索服务**（HTTP）。接口格式见上面的 *HTTP knowledge base contract*；header 的值写成 `env:变量名`，token 就不用写进设置文件。
+
+   ```json
+   "kb": { "type": "http", "url": "https://kb.example.com/search", "headers": { "Authorization": "env:KB_TOKEN" } }
+   ```
+
+资料在飞书、Confluence、Notion 这类地方的，要先写一个小的转接服务，把它们的搜索结果转成上面的格式，再用第 2 种接上。改完重启服务（`pnpm server`），再跑 `pnpm check` 确认。
