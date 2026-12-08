@@ -470,7 +470,7 @@ async function refreshInspect() {
   try {
     const s = await takeSnapshot(info.appInfo);
     lastSnapshot = s;
-    text("inspect-meta", `${s.events.length} events · ${clock(s.capturedAt)}`);
+    text("inspect-meta", `${t("nEvents", { n: String(s.events.length) })} · ${clock(s.capturedAt)}`);
     renderInspect(s);
   } catch (e) {
     text("inspect-meta", (e as Error).message);
