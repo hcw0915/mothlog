@@ -33,7 +33,8 @@ function labels() {
   text("ask-send", t("send"));
   text("g-title", t("gTitle"));
   text("g-text", t("gText"));
-  text("g-key", t("gKey"));
+  const keyIds = { "k-title": "kTitle", "k-why": "kWhy", "k-mcp-h": "kMcpH", "k-mcp": "kMcp", "k-api-h": "kApiH", "k-api": "kApi" } as const;
+  for (const [id, k] of Object.entries(keyIds)) text(id, t(k));
   text("g-key-open", t("openOptions"));
   text("kb-title", t("kbTitle"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");

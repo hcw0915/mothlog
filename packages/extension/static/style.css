@@ -178,6 +178,9 @@ details.auto > .field { margin-top: 8px; }
 .media-actions button { padding: 10px 8px; font-size: 14px; font-weight: 600; border-radius: 8px; }
 #m-status:empty { display: none; }
 /* the way to chat in the panel itself: first thing on the Ask tab */
-.callout { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); flex: none; }
-.callout p { margin: 0; flex: 1; font-size: 13px; line-height: 1.45; }
-.callout button { flex: none; }
+.callout { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); flex: none; }
+.callout-head { display: flex; align-items: center; gap: 10px; }
+.callout-head strong { flex: 1; font-size: 14px; }
+.callout p { margin: 0; font-size: 12.5px; line-height: 1.5; }
+.callout .ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; }
+.callout .ways b { margin-right: 4px; }
