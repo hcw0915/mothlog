@@ -39,21 +39,30 @@
           <p id="g-text" class="muted small-text"></p>
           <ul id="g-prompts" class="prompts"></ul>
         </section>
-        <details id="flow-box" class="hint">
-          <summary id="flow-title"></summary>
-          <ol id="flow" class="flow"></ol>
-        </details>
         <p id="kb-hint" class="muted small-text"></p>
         <form id="kb-form" class="row">
           <input id="kb-input" class="grow" />
           <button type="submit" id="kb-send"></button>
         </form>
         <div id="kb-results"></div>
-        <details id="key-callout" class="hint">
-          <summary id="k-title"></summary>
-          <p id="k-why" class="small-text"></p>
-          <div><button id="g-key-open" class="small"></button></div>
-        </details>
+        <section class="faq">
+          <h3 id="faq-title"></h3>
+          <div class="faq-list">
+          <details id="flow-box" class="hint">
+            <summary id="flow-title"></summary>
+            <ol id="flow" class="flow"></ol>
+          </details>
+          <details id="key-callout" class="hint">
+            <summary id="k-title"></summary>
+            <p id="k-why" class="small-text"></p>
+            <div><button id="g-key-open" class="small"></button></div>
+          </details>
+          <details class="hint"><summary id="q-kb"></summary><p id="a-kb" class="small-text"></p></details>
+          <details class="hint"><summary id="q-kinds"></summary><p id="a-kinds" class="small-text"></p></details>
+          <details class="hint"><summary id="q-export"></summary><p id="a-export" class="small-text"></p></details>
+          <details class="hint"><summary id="q-auto"></summary><p id="a-auto" class="small-text"></p></details>
+          </div>
+        </section>
       </div>
       <div id="chat" class="chat" aria-live="polite"></div>
       <form id="ask-form" class="composer">

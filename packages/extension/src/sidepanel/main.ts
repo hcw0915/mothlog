@@ -36,6 +36,11 @@ function labels() {
   text("k-title", t("kTitle"));
   text("k-why", t("kWhy"));
   text("flow-title", t("flowTitle"));
+  text("faq-title", t("faqTitle"));
+  for (const [id, q, ans] of [["kb", "qKb", "aKb"], ["kinds", "qKinds", "aKinds"], ["export", "qExport", "aExport"], ["auto", "qAuto", "aAuto"]] as const) {
+    text(`q-${id}`, t(q));
+    text(`a-${id}`, t(ans));
+  }
   text("g-key-open", t("openOptions"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   const noKb = info?.kb === "none";
