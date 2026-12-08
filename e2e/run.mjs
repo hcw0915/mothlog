@@ -222,27 +222,9 @@ try {
   await panel.eval(`(() => { const s = document.getElementById("lang-select"); s.value = "zh-CN"; s.dispatchEvent(new Event("change")); })()`);
   await sleep(300);
   check((await panel.eval(`document.getElementById("tab-report").textContent`)) === "报告", "switching to 简体中文 relabels the panel");
-  await panel.eval(`document.getElementById("tab-inspect").click()`);
-  await sleep(800);
-  const problems = await panel.eval(`[...document.querySelectorAll("#events .item .head")].map(l => l.innerText.replace(/\\s+/g, " ")).join("\\n")`);
-  console.log("    " + problems.split("\n").join("\n    "));
-  check(problems.includes("502") && problems.includes("服务器出错") && problems.includes("POST /api/orders"), "Inspect tab lists the 502 as one row, in plain words with the path under it");
-  const firstProblem = await panel.eval(`document.querySelector("#events .item .head").innerText`);
-  check(firstProblem.includes("/api/orders"), "problems are in the order they happened (the 502 first)");
-  check((await panel.eval(`document.querySelectorAll("#events .item").length`)) === 5, "five distinct problems, no duplicate timeline");
-  check((await panel.eval(`document.getElementById("f-problems").innerText`)).replace(/\s+/g, "") === "问题5", "the Problems filter shows its count");
-  check(problems.includes("业务错误：库存不足"), "business code row says what went wrong");
-  await panel.eval(`document.getElementById("f-network").click()`);
-  await sleep(300);
-  const net = await panel.eval(`[...document.querySelectorAll("#events .item")].map(l => l.innerText).join("\\n")`);
-  check(net.includes("GET /api/cart"), "Network filter also lists the successful request");
-  await panel.eval(`document.querySelector("#events .item details summary").click()`);
-  await sleep(200);
-  check((await panel.eval(`document.querySelector("#events details[open] pre").innerText`)).includes('"items": 1'), "expanding a 200 shows its response body (pretty JSON)");
-  await panel.eval(`document.getElementById("f-problems").click()`);
+  check(!(await panel.eval(`!!document.getElementById("tab-inspect")`)), "only two tabs: Ask and Report");
   await panel.send("Page.enable");
   await panel.send("Emulation.setDeviceMetricsOverride", { width: 400, height: 900, deviceScaleFactor: 2, mobile: false });
-  writeFileSync(path.join(shotDir, "panel-inspect.png"), Buffer.from((await panel.send("Page.captureScreenshot")).data, "base64"));
 
   await panel.eval(`document.getElementById("tab-ask").click()`);
   check(await panel.eval(`document.getElementById("ask-form").hidden && document.getElementById("chat").hidden`), "no API key: no chat box in the panel");

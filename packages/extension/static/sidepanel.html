@@ -14,7 +14,6 @@
     </header>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="ask" aria-selected="true" id="tab-ask"></button>
-      <button role="tab" data-tab="inspect" aria-selected="false" id="tab-inspect"></button>
       <button role="tab" data-tab="report" aria-selected="false" id="tab-report"></button>
     </nav>
     <div id="setup" class="notice" hidden>
@@ -79,21 +78,6 @@
           <button type="submit" id="ask-send" class="primary"></button>
         </div>
       </form>
-    </section>
-
-    <section id="pane-inspect" class="pane" hidden>
-      <div class="row">
-        <span id="inspect-meta" class="muted grow small-text"></span>
-        <button id="inspect-refresh" class="small"></button>
-        <button id="inspect-copy" class="small"></button>
-      </div>
-      <div id="i-filter" class="seg" role="tablist">
-        <button data-f="problems" id="f-problems" aria-selected="true"></button>
-        <button data-f="network" id="f-network" aria-selected="false"></button>
-        <button data-f="console" id="f-console" aria-selected="false"></button>
-        <button data-f="all" id="f-all" aria-selected="false"></button>
-      </div>
-      <ul id="events" class="rows"></ul>
     </section>
 
     <section id="pane-report" class="pane" hidden>

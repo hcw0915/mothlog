@@ -1,11 +1,10 @@
-import { formatBytes, formatSnapshot, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@mothlog/shared";
+import { formatBytes, type BridgeRequest, type ChatMessage, type IssueDraft, type KbHit, type PageEvent, type PageSnapshot, type Screenshot } from "@mothlog/shared";
 import { Api, type ServerInfo } from "../api";
 import { renderMarkdown } from "../md";
 import { initLang, isLang, lang, LANGS, setLang, t } from "../i18n";
 import { activeTab, takeScreenshot, takeSnapshot } from "../page";
 import { Recorder, type Recording } from "../recorder";
 import { composeWithDevtools } from "../devtools-overlay";
-import { buildRows, type Filter, type Labels, type Row } from "../inspect";
 import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
 import { renderAbout, version } from "../links";
@@ -27,7 +26,6 @@ let recTimer: ReturnType<typeof setInterval> | undefined;
 // ---------- static labels ----------
 function labels() {
   text("tab-ask", t("tabAsk"));
-  text("tab-inspect", t("tabInspect"));
   text("tab-report", t("tabReport"));
   text("setup-text", t("notConfigured"));
   text("setup-open", t("openOptions"));
@@ -59,12 +57,6 @@ function labels() {
   text("ask-hint-text", `${t("kbOnlyHint")} ${t("newSession")}`);
   text("conn-test", t("connTest"));
   text("mcp-copy", t("copy"));
-  text("inspect-refresh", t("refresh"));
-  text("inspect-copy", t("copyLog"));
-  text("f-problems", t("fProblems"));
-  text("f-network", t("fNetwork"));
-  text("f-console", t("fConsole"));
-  text("f-all", t("fAll"));
   text("h-step1", t("step1"));
   text("l-notes", t("notes"));
   $<HTMLTextAreaElement>("r-notes").placeholder = t("notesPh");
@@ -96,8 +88,7 @@ function labels() {
 // ---------- tabs ----------
 function selectTab(name: string) {
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
-  for (const p of ["ask", "inspect", "report"]) $(`pane-${p}`).hidden = p !== name;
-  if (name === "inspect") void refreshInspect();
+  for (const p of ["ask", "report"]) $(`pane-${p}`).hidden = p !== name;
   // step 3 is always a fresh draft of what the page shows now; nothing to press
   if (name === "report") void makeDraft(false);
 }
@@ -426,115 +417,12 @@ async function ask(question: string) {
   }
 }
 
-// ---------- inspect ----------
-let inspectFilter: Filter = "problems";
-
-const labelsFor = (): Labels => ({
-  failed: t("lFailed"), status: t("lStatus"), duration: t("lDuration"), bizCode: t("lBizCode"), error: t("lError"),
-  rejection: t("lRejection"), source: t("lSource"), warn: t("lWarn"), click: t("lClick"), nav: t("lNav"),
-});
-
-const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour12: false });
-
-function pretty(s: string): string {
-  try {
-    return JSON.stringify(JSON.parse(s), null, 2);
-  } catch {
-    return s;
-  }
-}
-
+// ---------- dom ----------
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, txt?: string): HTMLElementTagNameMap[K] {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
   if (txt !== undefined) n.textContent = txt;
   return n;
-}
-
-/** What a failure means, in words a non-engineer can read; the method and path go underneath. */
-function plainOf(r: Row): string {
-  if (r.resource) return t("pResource");
-  if (r.status === undefined || r.category === "request") return "";
-  if (r.category === "biz") return r.bizMessage ? `${t("pBiz")}：${r.bizMessage}` : t("pBiz");
-  const st = r.status;
-  if (st === 0) return t("pNoConn");
-  if (st >= 500) return t("pServer");
-  if (st === 404) return t("pNotFound");
-  if (st === 401 || st === 403) return t("pAuth");
-  if (st === 413) return t("pTooLarge");
-  return t("pRejected");
-}
-
-function rowNode(r: Row): HTMLLIElement {
-  const li = el("li", `item ${r.severity ? `sev-${r.severity}` : ""} cat-${r.category}`);
-  const expandable = r.details.length > 0 || !!r.code || !!r.sent;
-  const head = el("div", "head");
-  const plain = plainOf(r);
-  head.append(el("span", "time", clock(r.first)), el("span", "badge", r.badge), el("span", plain ? "title plain" : "title", plain || r.title));
-  if (r.count > 1) {
-    const c = el("span", "count", t("nTimes", { n: String(r.count) }));
-    c.title = t("nTimesTip", { n: String(r.count) });
-    head.append(c);
-  }
-  // the technical line sits under the text, in the same column
-  // the business message is already in the plain title; don't say it twice
-  const rest = r.sub.split(" · ").filter((x) => x && x !== r.bizMessage).join(" · ");
-  const sub = r.resource ? "" : plain ? [r.title, rest].filter(Boolean).join(" · ") : r.sub;
-  if (sub) head.append(el("span", "sub", sub));
-  const top = el("div", "main");
-  top.append(head);
-  if (!expandable) {
-    li.append(top);
-    return li;
-  }
-  const d = el("details");
-  const sum = el("summary");
-  sum.append(top);
-  d.append(sum);
-  const body = el("div", "detail");
-  if (r.details.length) {
-    const dl = el("dl");
-    for (const [k, v] of r.details) dl.append(el("dt", "", k), el("dd", "", v));
-    body.append(dl);
-  }
-  if (r.count > 1) body.append(el("div", "muted", `${t("nTimes", { n: String(r.count) })} · ${clock(r.first)} – ${clock(r.last)}`));
-  if (r.sent) body.append(el("div", "label", t("lSent")), el("pre", "code", pretty(r.sent)));
-  if (r.code) {
-    if (r.codeKind) body.append(el("div", "label", r.codeKind === "response" ? t("lResponse") : t("lStack")));
-    body.append(el("pre", "code", pretty(r.code)));
-  }
-  d.append(body);
-  li.append(d);
-  return li;
-}
-
-function renderInspect(s: PageSnapshot) {
-  const L = labelsFor();
-  for (const [f, key] of [["problems", "fProblems"], ["network", "fNetwork"], ["console", "fConsole"], ["all", "fAll"]] as const) {
-    const n = buildRows(s.events, f, L).length;
-    const b = $(`f-${f}`);
-    b.replaceChildren(document.createTextNode(t(key)), el("span", f === "problems" && n ? "n bad" : "n", String(n)));
-  }
-  for (const b of document.querySelectorAll<HTMLButtonElement>("#i-filter button")) b.setAttribute("aria-selected", String(b.dataset.f === inspectFilter));
-  const rows = buildRows(s.events, inspectFilter, labelsFor());
-  const ul = $("events");
-  if (!rows.length) {
-    ul.replaceChildren(el("li", "empty muted", inspectFilter === "problems" ? t("noProblems") : t("nothing")));
-    return;
-  }
-  ul.replaceChildren(...rows.map(rowNode));
-}
-
-async function refreshInspect() {
-  if (!info) return;
-  try {
-    const s = await takeSnapshot(info.appInfo);
-    lastSnapshot = s;
-    text("inspect-meta", `${t("nEvents", { n: String(s.events.length) })} · ${t("updatedAt", { time: clock(s.capturedAt) })}`);
-    renderInspect(s);
-  } catch (e) {
-    text("inspect-meta", (e as Error).message);
-  }
 }
 
 // ---------- report ----------
@@ -797,7 +685,6 @@ function fillLangPicker() {
 function relabel() {
   labels();
   fillLangPicker();
-  if (lastSnapshot) renderInspect(lastSnapshot);
   showRecording();
   if (info) applyInfo();
 }
@@ -846,19 +733,6 @@ $("ask-input").addEventListener("keydown", (ev) => {
     ev.preventDefault();
     $<HTMLFormElement>("ask-form").requestSubmit();
   }
-});
-$("inspect-refresh").addEventListener("click", () => void refreshInspect());
-$("i-filter").addEventListener("click", (ev) => {
-  const f = (ev.target as HTMLElement).closest<HTMLButtonElement>("button")?.dataset.f as Filter | undefined;
-  if (!f) return;
-  inspectFilter = f;
-  if (lastSnapshot) renderInspect(lastSnapshot);
-});
-$("inspect-copy").addEventListener("click", async () => {
-  if (!lastSnapshot) await refreshInspect();
-  if (lastSnapshot) await navigator.clipboard.writeText(formatSnapshot(lastSnapshot));
-  text("inspect-copy", t("copied"));
-  setTimeout(() => text("inspect-copy", t("copyLog")), 1500);
 });
 // coming back to the panel after doing something on the page: bring the report up to date
 window.addEventListener("focus", () => {

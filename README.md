@@ -6,11 +6,6 @@ A self-hosted Chrome side panel for triaging problems on live web pages.
 
 While you look at a broken page you can, without leaving it:
 
-- **Inspect**: see the console errors, uncaught exceptions and failed requests
-  (with status, response body and trace ids such as `x-request-id`) the page
-  produced, plus your clicks and navigation, in time order. Responses that are
-  HTTP 200 but carry an application error (`{"code": 10023, "msg": "…"}`) are
-  flagged too, since DevTools shows those as successes.
 - **Ask**: search your team's knowledge base (FAQs, runbooks, known issues), or
   chat with a model about the current page.
 - **Report**: take screenshots, record the tab, get a prefilled report (steps,
@@ -18,6 +13,15 @@ While you look at a broken page you can, without leaving it:
   `report.md` + screenshots + `recording.webm` + the raw page snapshot, saved to
   `Downloads/mothlog/<date>_<title>/`. Optionally file it in
   **Meegle / Feishu Project** or **GitHub Issues**.
+
+While the panel is open it records what the page does: console errors,
+uncaught exceptions, every request (status, payload, response body, trace ids
+such as `x-request-id`), your clicks and navigation. Responses that are HTTP 200
+but carry an application error (`{"code": 10023, "msg": "…"}`) count as
+failures, since DevTools shows those as successes. All of it goes into the
+report, and Claude reads it over MCP (`get_page_snapshot`,
+`get_request_details`), so to look at one endpoint, export the report or ask
+Claude about it.
 
 See [a sample report](examples/sample-report/report.md). Claude Code wrote it
 through MCP from a test page.
@@ -32,7 +36,7 @@ Everything runs on your machine. The extension talks only to a small server on
 ```
 Chrome page ──(content script: console / fetch / XHR / errors / clicks)──┐
                                                                          ▼
-Side panel (Ask · Inspect · Report) ◀──bridge stream──▶ Mothlog server (127.0.0.1)
+Side panel (Ask · Report) ◀──bridge stream──▶ Mothlog server (127.0.0.1)
                                                           ├─ knowledge base adapter (your KB MCP | markdown | HTTP)
                                                           ├─ tracker adapters (Meegle | GitHub)
                                                           ├─ model provider (none | Claude API | …)
@@ -202,13 +206,12 @@ MIT
 
 Mothlog 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的问题。打开出问题的页面后，不用切换窗口就能：
 
-- **排查**：查看这个页面的 Console 报错、未捕获的异常、失败的请求（包括状态码、响应内容、`x-request-id` 等追踪 ID），以及你的点击和跳转，全部按发生时间排列。**HTTP 200 但业务码不为 0**（例如 `{"code":10023,"msg":"库存不足"}`）的请求也会被标出来，这类问题在 DevTools 里看起来是成功的。
 - **提问**：搜索团队知识库（FAQ、运维手册、已知问题），或者跟模型讨论当前页面。
 - **报告**：截图、录影，自动生成草稿（复现步骤、预期和实际结果、环境、证据），**一键导出 Markdown**：`report.md`、截图、`recording.webm` 和页面原始资料，存到 `下载/mothlog/<日期>_<标题>/`。报告里有一张「关键讯息」表，列出状态码、业务码和追踪 ID，还附上请求详情、错误堆栈，以及录影期间发生的事件。也可以选择建单到 Meegle / 飞书项目或 GitHub Issues。
 
 范例：[Claude Code 通过 MCP 生成的报告](examples/sample-report/report.md)。
 
-**排查**：上方是摘要（请求失败、业务码、JS 错误、Console 错误各几个），下面分「问题 / 网络 / Console / 全部」。同一个错误重复发生只显示一行并标 ×N，点开可以看 URL、状态、耗时、追踪 ID、请求参数和响应内容。接口回 200、页面却不对时（业务逻辑问题），到「网络」点开请求，比对接口实际回了什么、页面显示了什么；Claude 也能通过 MCP 的 `get_request_details` 做这个比对。
+**页面纪录**：侧边栏开着时，会记下页面的 Console 报错、未捕获的异常、每个请求（状态码、请求参数、响应内容、`x-request-id` 等追踪 ID），以及你的点击和跳转。**HTTP 200 但业务码不为 0**（例如 `{"code":10023,"msg":"库存不足"}`）的请求也算失败，这类问题在 DevTools 里看起来是成功的。这些都会写进报告，Claude 也能通过 MCP（`get_page_snapshot`、`get_request_details`）读到。想看某个接口完整的请求和返回，导出报告，或直接问 Claude；接口回 200、页面却不对时，Claude 会比对接口实际回了什么、页面显示了什么。
 
 **录影**：先在要录的页面上点一下工具栏的 Mothlog 图标（或按 **Alt+Shift+P**），再按「开始录影」。默认录「整个窗口」：上方是浏览器框和网址列，右边是跟影片同步的 DevTools 面板（Network / Console），错误会标红。用 `pnpm browser` 开的专用窗口不需要先点图标。这样会直接录那个分页，不会弹出选择器，也不需要 macOS 的屏幕录制权限。
 
