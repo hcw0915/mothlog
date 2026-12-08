@@ -74,8 +74,6 @@ function labels() {
   text("o-major", t("sevMajor"));
   text("o-minor", t("sevMinor"));
   text("o-trivial", t("sevTrivial"));
-  text("r-draft", t("makeDraft"));
-  $("r-draft").title = t("draftTip");
   text("r-draft-ai", t("makeDraftAi"));
   for (const k of ["title", "summary", "steps", "expected", "actual", "severity", "environment", "evidence", "tracker"] as const) text(`l-${k}`, t(k));
   text("h-media", t("media"));
@@ -830,7 +828,10 @@ $("inspect-copy").addEventListener("click", async () => {
   text("inspect-copy", t("copied"));
   setTimeout(() => text("inspect-copy", t("copyLog")), 1500);
 });
-$("r-draft").addEventListener("click", () => void makeDraft(false));
+// coming back to the panel after doing something on the page: bring the report up to date
+window.addEventListener("focus", () => {
+  if (!$("pane-report").hidden) void makeDraft(false);
+});
 // the title follows what they write in step 1, as they write it
 let notesTimer: ReturnType<typeof setTimeout> | undefined;
 $("r-notes").addEventListener("input", () => {
