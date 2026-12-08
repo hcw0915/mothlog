@@ -47,4 +47,8 @@ describe("inspect rows", () => {
   it("summarizes distinct problems by kind", () => {
     expect(summarize(events)).toEqual({ http: 1, biz: 1, js: 1, console: 1 });
   });
+  it("tells a file that failed to load apart from a script error", () => {
+    const rows = buildRows([{ kind: "error", time: 1, message: "Failed to load <img> https://cdn.example.com/a.png" }], "problems", L);
+    expect(rows[0]).toMatchObject({ resource: true, badge: "img", title: "https://cdn.example.com/a.png" });
+  });
 });

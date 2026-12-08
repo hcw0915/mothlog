@@ -22,15 +22,6 @@
     </div>
 
     <section id="pane-ask" class="pane">
-      <details id="key-callout" class="callout" hidden>
-        <summary id="k-title"></summary>
-        <p id="k-why"></p>
-        <ul class="ways">
-          <li><b id="k-mcp-h"></b><span id="k-mcp"></span></li>
-          <li><b id="k-api-h"></b><span id="k-api"></span></li>
-        </ul>
-        <div><button id="g-key-open" class="primary small"></button></div>
-      </details>
       <details id="ask-hint" class="hint" hidden>
         <summary id="ask-hint-title"></summary>
         <ul id="conn-checks" class="checks"></ul>
@@ -45,19 +36,24 @@
       <div id="mcp-mode" class="mcp-mode" hidden>
         <section class="card">
           <h3 id="g-title"></h3>
-          <ol id="flow" class="flow"></ol>
           <p id="g-text" class="muted small-text"></p>
           <ul id="g-prompts" class="prompts"></ul>
         </section>
-        <section class="card">
-          <h3 id="kb-title"></h3>
-          <p id="kb-hint" class="muted small-text"></p>
-          <form id="kb-form" class="row">
-            <input id="kb-input" class="grow" />
-            <button type="submit" id="kb-send"></button>
-          </form>
-          <div id="kb-results"></div>
-        </section>
+        <details id="flow-box" class="hint">
+          <summary id="flow-title"></summary>
+          <ol id="flow" class="flow"></ol>
+        </details>
+        <p id="kb-hint" class="muted small-text"></p>
+        <form id="kb-form" class="row">
+          <input id="kb-input" class="grow" />
+          <button type="submit" id="kb-send"></button>
+        </form>
+        <div id="kb-results"></div>
+        <details id="key-callout" class="hint">
+          <summary id="k-title"></summary>
+          <p id="k-why" class="small-text"></p>
+          <div><button id="g-key-open" class="small"></button></div>
+        </details>
       </div>
       <div id="chat" class="chat" aria-live="polite"></div>
       <form id="ask-form" class="composer">
@@ -73,11 +69,10 @@
 
     <section id="pane-inspect" class="pane" hidden>
       <div class="row">
-        <button id="inspect-refresh"></button>
-        <button id="inspect-copy"></button>
-        <span id="inspect-meta" class="muted grow"></span>
+        <span id="inspect-meta" class="muted grow small-text"></span>
+        <button id="inspect-refresh" class="small"></button>
+        <button id="inspect-copy" class="small"></button>
       </div>
-      <div id="i-summary" class="chips"></div>
       <div id="i-filter" class="seg" role="tablist">
         <button data-f="problems" id="f-problems" aria-selected="true"></button>
         <button data-f="network" id="f-network" aria-selected="false"></button>
@@ -88,8 +83,7 @@
     </section>
 
     <section id="pane-report" class="pane" hidden>
-      <p id="r-intro" class="muted intro"></p>
-      <h3 id="h-media"></h3>
+      <h3 class="step"><span class="n">1</span><span id="h-media"></span></h3>
       <p id="m-hint" class="muted small-text"></p>
       <div class="media-actions">
         <button id="m-shot"></button>
@@ -102,19 +96,19 @@
         <div class="row"><span id="m-rec-meta" class="muted grow"></span><button id="m-rec-del" class="small">×</button></div>
       </div>
 
-      <h3 id="h-step1"></h3>
+      <h3 class="step"><span class="n">2</span><span id="h-step1"></span></h3>
       <label class="field"><span id="l-notes"></span><textarea id="r-notes" rows="2"></textarea></label>
       <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
 
       <form id="r-form">
         <div class="step-head">
-          <h3 id="h-step3"></h3>
+          <h3 class="step"><span class="n">3</span><span id="h-step3"></span></h3>
           <span id="r-draft-status" class="muted small-text"></span>
           <button type="button" id="r-draft" class="small"></button>
           <button type="button" id="r-draft-ai" class="small" hidden></button>
         </div>
         <p id="r-form-hint" class="muted small-text"></p>
-        <label class="field"><span id="l-title"></span><input id="r-title" required /><small id="t-title" class="muted"></small></label>
+        <label class="field"><span id="l-title"></span><input id="r-title" required /></label>
         <label class="field"><span id="l-severity"></span>
           <select id="r-severity">
             <option value="critical" id="o-critical"></option>
@@ -132,7 +126,7 @@
           <label class="field"><span id="l-evidence"></span><textarea id="r-evidence" rows="3"></textarea><small id="t-evidence" class="muted"></small></label>
           <label class="field"><span id="l-environment"></span><textarea id="r-environment" rows="3"></textarea><small id="t-environment" class="muted"></small></label>
         </details>
-        <div class="row">
+        <div class="export-row">
           <button type="button" id="r-export" class="primary"></button>
           <button type="button" id="r-copy"></button>
         </div>

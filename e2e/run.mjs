@@ -226,11 +226,12 @@ try {
   await sleep(800);
   const problems = await panel.eval(`[...document.querySelectorAll("#events .item .head")].map(l => l.innerText.replace(/\\s+/g, " ")).join("\\n")`);
   console.log("    " + problems.split("\n").join("\n    "));
-  check(problems.includes("502 POST /api/orders"), "Inspect tab lists the 502 as one tidy row");
+  check(problems.includes("502") && problems.includes("服务器出错") && problems.includes("POST /api/orders"), "Inspect tab lists the 502 as one row, in plain words with the path under it");
   const firstProblem = await panel.eval(`document.querySelector("#events .item .head").innerText`);
   check(firstProblem.includes("/api/orders"), "problems are in the order they happened (the 502 first)");
   check((await panel.eval(`document.querySelectorAll("#events .item").length`)) === 5, "five distinct problems, no duplicate timeline");
-  check((await panel.eval(`document.getElementById("i-summary").innerText`)).includes("业务码"), "summary chips count the business code");
+  check((await panel.eval(`document.getElementById("f-problems").innerText`)).replace(/\s+/g, "") === "问题5", "the Problems filter shows its count");
+  check(problems.includes("业务错误：库存不足"), "business code row says what went wrong");
   await panel.eval(`document.getElementById("f-network").click()`);
   await sleep(300);
   const net = await panel.eval(`[...document.querySelectorAll("#events .item")].map(l => l.innerText).join("\\n")`);
@@ -246,7 +247,8 @@ try {
   await panel.eval(`document.getElementById("tab-ask").click()`);
   check(await panel.eval(`document.getElementById("ask-form").hidden && document.getElementById("chat").hidden`), "no API key: no chat box in the panel");
   check((await panel.eval(`document.getElementById("g-prompts").children.length`)) === 3, "no API key: shows prompts to paste into Claude Code");
-  check((await panel.eval(`document.querySelectorAll("#flow li").length`)) === 4 && (await panel.eval(`document.querySelector("#flow li .state").className`)).includes("ok"), "Ask tab shows the 4-step flow, step 1 live");
+  check((await panel.eval(`document.querySelectorAll("#flow li").length`)) === 4 && !(await panel.eval(`document.getElementById("flow-box").open`)), "Ask tab has the 4-step flow, folded");
+  check(/正在记录|正在記錄|recording/i.test(await panel.eval(`document.getElementById("ask-hint-title").textContent`)), "status row says the page is being recorded");
   await panel.eval(`(() => { document.getElementById("kb-input").value = "上传图片 413 是什么意思"; document.getElementById("kb-form").requestSubmit(); })()`);
   await sleep(600);
   const askText = await panel.eval(`document.getElementById("kb-results").innerText`);

@@ -24,6 +24,12 @@ export interface Row {
   codeKind?: "response" | "stack";
   /** request payload, shown expanded */
   sent?: string;
+  /** HTTP status of a request row (0 = never answered) */
+  status?: number;
+  /** business error message of a request row */
+  bizMessage?: string;
+  /** a file (image, script, style, font) the page could not load */
+  resource?: boolean;
 }
 
 function pathOf(url: string): string {
@@ -82,11 +88,18 @@ function toRow(e: PageEvent, L: Labels): Row {
         code: e.bodySnippet,
         codeKind: "response",
         sent: e.requestBody,
+        status: e.status,
+        bizMessage: e.bizMessage,
       };
     }
     case "error":
     case "rejection": {
       const msg = e.message.replace(/^Uncaught\s+/, "");
+      const res = /^Failed to load <(\w+)> (.*)$/.exec(msg);
+      if (res) {
+        const [, tag = "", url = ""] = res;
+        return { ...base, key: `res|${url}`, badge: tag, title: url, sub: "", details: [["URL", url]], resource: true };
+      }
       const where = e.kind === "error" && e.source ? `${pathOf(e.source)}:${e.line ?? "?"}:${e.col ?? "?"}` : "";
       return {
         ...base,

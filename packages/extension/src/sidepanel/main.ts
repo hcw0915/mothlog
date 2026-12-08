@@ -5,7 +5,7 @@ import { initLang, isLang, lang, LANGS, setLang, t } from "../i18n";
 import { activeTab, takeScreenshot, takeSnapshot } from "../page";
 import { Recorder, type Recording } from "../recorder";
 import { composeWithDevtools } from "../devtools-overlay";
-import { buildRows, summarize, type Filter, type Labels, type Row } from "../inspect";
+import { buildRows, type Filter, type Labels, type Row } from "../inspect";
 import { buildExport, exportToDownloads } from "../exporter";
 import { loadSettings } from "../settings";
 
@@ -33,10 +33,10 @@ function labels() {
   text("ask-send", t("send"));
   text("g-title", t("gTitle"));
   text("g-text", t("gText"));
-  const keyIds = { "k-title": "kTitle", "k-why": "kWhy", "k-mcp-h": "kMcpH", "k-mcp": "kMcp", "k-api-h": "kApiH", "k-api": "kApi" } as const;
-  for (const [id, k] of Object.entries(keyIds)) text(id, t(k));
+  text("k-title", t("kTitle"));
+  text("k-why", t("kWhy"));
+  text("flow-title", t("flowTitle"));
   text("g-key-open", t("openOptions"));
-  text("kb-title", t("kbTitle"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   const noKb = info?.kb === "none";
   text("kb-hint", noKb ? t("kbNone") : "");
@@ -57,7 +57,6 @@ function labels() {
   text("f-network", t("fNetwork"));
   text("f-console", t("fConsole"));
   text("f-all", t("fAll"));
-  text("r-intro", t("rIntro"));
   text("h-step1", t("step1"));
   text("l-notes", t("notes"));
   $<HTMLTextAreaElement>("r-notes").placeholder = t("notesPh");
@@ -67,7 +66,6 @@ function labels() {
   text("r-form-hint", t("formHint"));
   text("r-auto", t("autoFilled"));
   text("r-auto-hint", t("autoHint"));
-  text("t-title", t("titleHint"));
   text("t-steps", t("stepsHint"));
   text("t-actual", t("actualHint"));
   text("t-evidence", t("evidenceHint"));
@@ -134,7 +132,7 @@ function applyInfo() {
   // without a key the panel cannot ask Claude: show how to ask it in Claude Code instead of a chat box
   $("ask-hint").hidden = hasModel;
   $("mcp-mode").hidden = hasModel;
-  $("key-callout").hidden = hasModel;
+  $("pane-ask").classList.toggle("chat-mode", hasModel);
   labels(); // the knowledge base hint depends on info
   $("chat").hidden = !hasModel;
   $("ask-form").hidden = !hasModel;
@@ -176,8 +174,9 @@ function renderConn(serverOk = true) {
       return li;
     }),
   );
-  renderFlow(serverOk);
-  text("ask-hint-title", linked ? t("hintLinked") : t("hintNotLinked"));
+  renderFlow();
+  const bridged = serverOk && !!info?.browserConnected;
+  text("ask-hint-title", !bridged ? t("sNotRecording") : linked ? t("hintLinked", { ago: ago(Date.now() - m!.lastAt!) }) : t("hintNotLinked"));
   $("mcp-setup").hidden = linked;
   const d = $<HTMLDetailsElement>("ask-hint");
   if (!d.dataset.touched) d.open = !linked;
@@ -289,43 +288,53 @@ function addKb(hits: KbHit[], into: HTMLElement = $("chat")) {
 }
 
 /** The Ask tab's diagram of how MCP mode works, with live state on the steps that can fail. */
-function renderFlow(serverOk = true) {
-  const m = info?.mcp;
-  const bridged = serverOk && !!info?.browserConnected;
-  const steps: Array<{ place: "chrome" | "cc" | "auto"; title: string; sub: string; you?: boolean; state?: [boolean, string] }> = [
-    { place: "chrome", title: t("f1T"), sub: t("f1S"), state: [bridged, t(bridged ? "sRecording" : "sNotRecording")] },
-    { place: "cc", title: t("f2T"), sub: t("f2S"), you: true },
-    { place: "auto", title: t("f3T"), sub: t("f3S"), state: m?.lastAt ? [true, t("sSeen", { ago: ago(Date.now() - m.lastAt) })] : [false, t("sNotSeen")] },
-    { place: "cc", title: t("f4T"), sub: t("f4S") },
+function renderFlow() {
+  const steps: Array<{ place: "chrome" | "cc" | "auto"; title: string; you?: boolean }> = [
+    { place: "chrome", title: t("f1T") },
+    { place: "cc", title: t("f2T"), you: true },
+    { place: "auto", title: t("f3T") },
+    { place: "cc", title: t("f4T") },
   ];
   const placeLabel = { chrome: t("pChrome"), cc: t("pCc"), auto: t("pAuto") };
   $("flow").replaceChildren(
     ...steps.map((st, i) => {
       const li = document.createElement("li");
       if (st.you) li.className = "you";
-      const num = Object.assign(document.createElement("span"), { className: "num", textContent: String(i + 1) });
-      const body = Object.assign(document.createElement("div"), { className: "body" });
       const head = Object.assign(document.createElement("div"), { className: "head" });
       head.append(
         Object.assign(document.createElement("span"), { className: "t", textContent: st.title }),
         Object.assign(document.createElement("span"), { className: `place ${st.place}`, textContent: placeLabel[st.place] }),
       );
-      body.append(head, Object.assign(document.createElement("span"), { className: "s", textContent: st.sub }));
-      if (st.state) body.append(Object.assign(document.createElement("span"), { className: `state ${st.state[0] ? "ok" : "bad"}`, textContent: st.state[1] }));
-      li.append(num, body);
+      li.append(Object.assign(document.createElement("span"), { className: "num", textContent: String(i + 1) }), head);
       return li;
     }),
   );
 }
 
 function renderPrompts() {
+  const short = (p: string) => p.replace(/^用 Bugadar\s*/, "").replace(/^Use Bugadar to\s*(\w)/, (_, c: string) => c.toUpperCase());
   $("g-prompts").replaceChildren(
     ...(["gP1", "gP2", "gP3"] as const).map((k) => {
-      const li = document.createElement("li");
-      const span = Object.assign(document.createElement("span"), { textContent: t(k) });
-      const b = Object.assign(document.createElement("button"), { className: "small", textContent: t("copy") });
-      b.addEventListener("click", () => void navigator.clipboard.writeText(t(k)).then(() => (b.textContent = t("copied"))));
-      li.append(span, b);
+      const li = Object.assign(document.createElement("li"), { tabIndex: 0, title: t(k) });
+      li.setAttribute("role", "button");
+      const mark = Object.assign(document.createElement("span"), { className: "copy-mark", textContent: t("copy") });
+      const copy = () =>
+        void navigator.clipboard.writeText(t(k)).then(() => {
+          mark.textContent = t("copied");
+          li.classList.add("done");
+          setTimeout(() => {
+            mark.textContent = t("copy");
+            li.classList.remove("done");
+          }, 1500);
+        });
+      li.addEventListener("click", copy);
+      li.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          copy();
+        }
+      });
+      li.append(Object.assign(document.createElement("span"), { className: "p", textContent: short(t(k)) }), mark);
       return li;
     }),
   );
@@ -411,15 +420,38 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, txt?: s
   return n;
 }
 
+/** What a failure means, in words a non-engineer can read; the method and path go underneath. */
+function plainOf(r: Row): string {
+  if (r.resource) return t("pResource");
+  if (r.status === undefined || r.category === "request") return "";
+  if (r.category === "biz") return r.bizMessage ? `${t("pBiz")}：${r.bizMessage}` : t("pBiz");
+  const st = r.status;
+  if (st === 0) return t("pNoConn");
+  if (st >= 500) return t("pServer");
+  if (st === 404) return t("pNotFound");
+  if (st === 401 || st === 403) return t("pAuth");
+  if (st === 413) return t("pTooLarge");
+  return t("pRejected");
+}
+
 function rowNode(r: Row): HTMLLIElement {
   const li = el("li", `item ${r.severity ? `sev-${r.severity}` : ""} cat-${r.category}`);
   const expandable = r.details.length > 0 || !!r.code || !!r.sent;
   const head = el("div", "head");
-  head.append(el("span", "time", clock(r.first)), el("span", "badge", r.badge), el("span", "title", r.title));
-  if (r.count > 1) head.append(el("span", "count", `×${r.count}`));
+  const plain = plainOf(r);
+  head.append(el("span", "time", clock(r.first)), el("span", "badge", r.badge), el("span", plain ? "title plain" : "title", plain || r.title));
+  if (r.count > 1) {
+    const c = el("span", "count", t("nTimes", { n: String(r.count) }));
+    c.title = t("nTimesTip", { n: String(r.count) });
+    head.append(c);
+  }
+  // the technical line sits under the text, in the same column
+  // the business message is already in the plain title; don't say it twice
+  const rest = r.sub.split(" · ").filter((x) => x && x !== r.bizMessage).join(" · ");
+  const sub = r.resource ? "" : plain ? [r.title, rest].filter(Boolean).join(" · ") : r.sub;
+  if (sub) head.append(el("span", "sub", sub));
   const top = el("div", "main");
   top.append(head);
-  if (r.sub) top.append(el("div", "sub", r.sub));
   if (!expandable) {
     li.append(top);
     return li;
@@ -434,7 +466,7 @@ function rowNode(r: Row): HTMLLIElement {
     for (const [k, v] of r.details) dl.append(el("dt", "", k), el("dd", "", v));
     body.append(dl);
   }
-  if (r.count > 1) body.append(el("div", "muted", `×${r.count} · ${clock(r.first)} – ${clock(r.last)}`));
+  if (r.count > 1) body.append(el("div", "muted", `${t("nTimes", { n: String(r.count) })} · ${clock(r.first)} – ${clock(r.last)}`));
   if (r.sent) body.append(el("div", "label", t("lSent")), el("pre", "code", pretty(r.sent)));
   if (r.code) {
     if (r.codeKind) body.append(el("div", "label", r.codeKind === "response" ? t("lResponse") : t("lStack")));
@@ -446,22 +478,12 @@ function rowNode(r: Row): HTMLLIElement {
 }
 
 function renderInspect(s: PageSnapshot) {
-  const sum = summarize(s.events);
-  const chips = (
-    [
-      ["http", sum.http, t("sumHttp"), "bad"],
-      ["biz", sum.biz, t("sumBiz"), "warn"],
-      ["js", sum.js, t("sumJs"), "bad"],
-      ["console", sum.console, t("sumConsole"), "bad"],
-    ] as const
-  )
-    .filter(([, n]) => n > 0)
-    .map(([, n, label, sev]) => {
-      const c = el("span", `chip sev-${sev}`);
-      c.append(el("b", "", String(n)), document.createTextNode(` ${label}`));
-      return c;
-    });
-  $("i-summary").replaceChildren(...chips);
+  const L = labelsFor();
+  for (const [f, key] of [["problems", "fProblems"], ["network", "fNetwork"], ["console", "fConsole"], ["all", "fAll"]] as const) {
+    const n = buildRows(s.events, f, L).length;
+    const b = $(`f-${f}`);
+    b.replaceChildren(document.createTextNode(t(key)), el("span", f === "problems" && n ? "n bad" : "n", String(n)));
+  }
   for (const b of document.querySelectorAll<HTMLButtonElement>("#i-filter button")) b.setAttribute("aria-selected", String(b.dataset.f === inspectFilter));
   const rows = buildRows(s.events, inspectFilter, labelsFor());
   const ul = $("events");
@@ -477,7 +499,7 @@ async function refreshInspect() {
   try {
     const s = await takeSnapshot(info.appInfo);
     lastSnapshot = s;
-    text("inspect-meta", `${t("nEvents", { n: String(s.events.length) })} · ${clock(s.capturedAt)}`);
+    text("inspect-meta", `${t("nEvents", { n: String(s.events.length) })} · ${t("updatedAt", { time: clock(s.capturedAt) })}`);
     renderInspect(s);
   } catch (e) {
     text("inspect-meta", (e as Error).message);
