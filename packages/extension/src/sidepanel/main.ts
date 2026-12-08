@@ -34,6 +34,7 @@ function labels() {
   text("g-title", t("gTitle"));
   text("g-text", t("gText"));
   text("g-key", t("gKey"));
+  text("g-key-open", t("openOptions"));
   text("kb-title", t("kbTitle"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   text("kb-send", t("search"));
@@ -127,6 +128,7 @@ function applyInfo() {
   // without a key the panel cannot ask Claude: show how to ask it in Claude Code instead of a chat box
   $("ask-hint").hidden = hasModel;
   $("mcp-mode").hidden = hasModel;
+  $("key-callout").hidden = hasModel;
   $("chat").hidden = !hasModel;
   $("ask-form").hidden = !hasModel;
   $("r-draft-ai").hidden = !hasModel;
@@ -750,6 +752,7 @@ $("lang-select").addEventListener("change", (ev) => {
 labels();
 for (const b of document.querySelectorAll<HTMLButtonElement>(".tabs button")) b.addEventListener("click", () => selectTab(b.dataset.tab!));
 $("setup-open").addEventListener("click", () => chrome.runtime.openOptionsPage());
+$("g-key-open").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("conn-test").addEventListener("click", () => void testConnection());
 $("ask-hint").addEventListener("toggle", (ev) => {
   if ((ev as ToggleEvent).isTrusted) $("ask-hint").dataset.touched = "1";
