@@ -1,27 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <!-- Mothlog: a simple line-drawn moth, thick rounded outlines and flat fills -->
-  <g stroke="#3A1F2B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
-    <!-- feathery antennae, drawn as filled leaves so they show on dark toolbars -->
-    <ellipse cx="42" cy="20" rx="8" ry="16" transform="rotate(-35 42 20)" fill="#F7A1BE"/>
-    <ellipse cx="86" cy="20" rx="8" ry="16" transform="rotate(35 86 20)" fill="#F7A1BE"/>
-    <!-- lower wings -->
-    <path d="M58 76 C46 82 26 94 30 110 C34 122 54 118 60 102Z" fill="#F7A1BE"/>
-    <path d="M70 76 C82 82 102 94 98 110 C94 122 74 118 68 102Z" fill="#F7A1BE"/>
-    <!-- upper wings: broad, moth-shaped -->
-    <path d="M60 50 C40 34 12 30 6 42 C0 56 12 84 32 88 C46 90 58 82 60 74Z" fill="#F7A1BE"/>
-    <path d="M68 50 C88 34 116 30 122 42 C128 56 116 84 96 88 C82 90 70 82 68 74Z" fill="#F7A1BE"/>
-    <!-- short fluffy body, then a round head on top -->
-    <ellipse cx="64" cy="90" rx="13" ry="24" fill="#FFD75E"/>
-    <circle cx="64" cy="54" r="21" fill="#FFD75E"/>
+  <!-- Mothlog: a moth at rest drawn in thin lines; the wing markings are an M -->
+  <defs>
+    <path id="body" d="M64 30 C71 30 75 38 74 48 C73 58 69 66 64 66 C59 66 55 58 54 48 C53 38 57 30 64 30Z"/>
+    <mask id="behindBody" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect width="128" height="128" fill="#fff"/><use href="#body" fill="#000"/></mask>
+  </defs>
+  <g fill="none" stroke="#E8743B" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- wings folded back into a triangle, pointed tips -->
+    <path mask="url(#behindBody)" d="M60 50 C44 60 22 84 8 108 C24 104 46 104 64 112 C82 104 104 104 120 108 C106 84 84 60 68 50"/>
+    <!-- the M -->
+    <path d="M28 102 L44 74 L64 100 L84 74 L100 102"/>
+    <use href="#body"/>
+    <!-- antennae: long arcs that curl outward -->
+    <path d="M60 32 C56 22 48 14 36 13 C29 12 27 20 33 21"/>
+    <path d="M68 32 C72 22 80 14 92 13 C99 12 101 20 95 21"/>
   </g>
-  <!-- antenna veins -->
-  <path d="M42 8 V32" transform="rotate(-35 42 20)" stroke="#3A1F2B" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M86 8 V32" transform="rotate(35 86 20)" stroke="#3A1F2B" stroke-width="3.5" stroke-linecap="round"/>
-  <!-- wing dots -->
-  <circle cx="28" cy="56" r="7" fill="#FFD75E"/>
-  <circle cx="100" cy="56" r="7" fill="#FFD75E"/>
-  <!-- face -->
-  <circle cx="56.5" cy="53" r="5" fill="#3A1F2B"/>
-  <circle cx="71.5" cy="53" r="5" fill="#3A1F2B"/>
-  <path d="M59 64 Q64 69 69 64" fill="none" stroke="#3A1F2B" stroke-width="4" stroke-linecap="round"/>
 </svg>
