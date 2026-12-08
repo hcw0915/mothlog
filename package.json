@@ -18,7 +18,8 @@
     "e2e": "node e2e/run.mjs",
     "browser": "node scripts/browser.mjs",
     "demo-site": "node e2e/demo-site.mjs",
-    "check": "node scripts/doctor.mjs"
+    "check": "node scripts/doctor.mjs",
+    "pack-extension": "node scripts/pack.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

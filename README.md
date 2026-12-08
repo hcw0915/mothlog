@@ -72,6 +72,10 @@ pnpm server          # starts the local server on http://127.0.0.1:8787
 2. The options page opens. Paste the server URL and token that `pnpm init-config` printed.
 3. Click the Mothlog toolbar icon on any page to open the side panel.
 
+No build tools for the extension? Each [release](https://github.com/hcw0915/mothlog/releases)
+has it as a zip: unzip it and choose that folder in step 1. The server still
+runs from this repo.
+
 ### Use it from Claude Code (no API key)
 
 ```bash
@@ -237,6 +241,8 @@ pnpm server
 ```
 
 接着在 `chrome://extensions` 打开开发者模式，选择“加载已解压的扩展”，指向 `packages/extension/dist`，然后在设置页贴上服务地址和 token。Meegle 的设置方式见 [docs/meegle.md](docs/meegle.md)。
+
+不想自己构建扩展的话，每个 [Release](https://github.com/hcw0915/mothlog/releases) 都附了扩展的 zip，解压后加载那个文件夹就好；本机服务还是要从这个仓库启动。
 
 ## 连不上时
 
