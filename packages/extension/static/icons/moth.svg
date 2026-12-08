@@ -5,7 +5,7 @@
     <mask id="behindBody" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect width="128" height="128" fill="#fff"/><use href="#body" fill="#000"/></mask>
   </defs>
   <rect x="2" y="2" width="124" height="124" rx="28" fill="#E8743B"/>
-  <g transform="translate(64 66) scale(0.8) translate(-64 -62)" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(64 64) scale(0.8) translate(-64 -62.5)" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
     <!-- wings folded back into a triangle, pointed tips -->
     <path mask="url(#behindBody)" d="M60 50 C44 60 22 84 8 108 C24 104 46 104 64 112 C82 104 104 104 120 108 C106 84 84 60 68 50"/>
     <!-- the M -->
