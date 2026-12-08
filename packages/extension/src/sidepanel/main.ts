@@ -39,7 +39,8 @@ function labels() {
   text("kb-title", t("kbTitle"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
   const noKb = info?.kb === "none";
-  text("kb-hint", t(noKb ? "kbNone" : "kbHint"));
+  text("kb-hint", noKb ? t("kbNone") : "");
+  $("kb-hint").hidden = !noKb;
   $<HTMLInputElement>("kb-input").disabled = noKb;
   $<HTMLButtonElement>("kb-send").disabled = noKb;
   text("kb-send", t("search"));
