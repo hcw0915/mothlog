@@ -38,6 +38,10 @@ function labels() {
   text("g-key-open", t("openOptions"));
   text("kb-title", t("kbTitle"));
   $<HTMLInputElement>("kb-input").placeholder = t("kbPh");
+  const noKb = info?.kb === "none";
+  text("kb-hint", t(noKb ? "kbNone" : "kbHint"));
+  $<HTMLInputElement>("kb-input").disabled = noKb;
+  $<HTMLButtonElement>("kb-send").disabled = noKb;
   text("kb-send", t("search"));
   renderPrompts();
   renderFlow();
@@ -130,6 +134,7 @@ function applyInfo() {
   $("ask-hint").hidden = hasModel;
   $("mcp-mode").hidden = hasModel;
   $("key-callout").hidden = hasModel;
+  labels(); // the knowledge base hint depends on info
   $("chat").hidden = !hasModel;
   $("ask-form").hidden = !hasModel;
   $("r-draft-ai").hidden = !hasModel;

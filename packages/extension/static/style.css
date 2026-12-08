@@ -196,3 +196,5 @@ details[open]:not(.closing) > summary::before { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { details > summary::before { transition: none; } }
 /* both boxes at the top of Ask share one line: same padding, chevron column and text start */
 details.callout > summary, details.hint > summary { line-height: 20px; min-height: 20px; }
+#kb-form { align-items: stretch; flex-wrap: nowrap; }
+#kb-form button { padding: 0 14px; }
