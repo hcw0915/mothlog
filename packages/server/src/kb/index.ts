@@ -2,6 +2,7 @@ import type { KbHit } from "@bugadar/shared";
 import { resolvePath, type KbConfig } from "../config.js";
 import { MarkdownKb } from "./markdown.js";
 import { HttpKb } from "./http.js";
+import { McpKb } from "./mcp.js";
 
 export interface KnowledgeBase {
   readonly kind: string;
@@ -23,5 +24,7 @@ export function createKb(cfg: KbConfig): KnowledgeBase {
       return new MarkdownKb(resolvePath(cfg.dir));
     case "http":
       return new HttpKb(cfg.url, cfg.headers);
+    case "mcp":
+      return new McpKb({ ...cfg, cwd: cfg.cwd ? resolvePath(cfg.cwd) : undefined });
   }
 }

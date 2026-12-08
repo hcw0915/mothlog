@@ -26,6 +26,33 @@ const KbConfig = z.discriminatedUnion("type", [
     url: z.string().url(),
     headers: z.record(z.string(), z.string()).default({}),
   }),
+  z
+    .object({
+      /**
+       * The team's own knowledge-base MCP server. Bugadar connects to it and
+       * calls its search tool, for the side panel and for Claude alike.
+       * Either start it locally (command + args, stdio) or reach it at url.
+       */
+      type: z.literal("mcp"),
+      command: z.string().optional(),
+      args: z.array(z.string()).default([]),
+      /** extra environment for the command; values may use "env:NAME" */
+      env: z.record(z.string(), z.string()).default({}),
+      cwd: z.string().optional(),
+      /** Streamable HTTP endpoint, instead of command */
+      url: z.string().url().optional(),
+      /** values may use "env:NAME" */
+      headers: z.record(z.string(), z.string()).default({}),
+      /** tool to call; default: the first tool whose name contains "search" */
+      tool: z.string().optional(),
+      /** argument that carries the search text */
+      queryArg: z.string().default("query"),
+      /** argument for the number of results, if the tool takes one */
+      topKArg: z.string().optional(),
+      /** fixed arguments sent on every call */
+      extraArgs: z.record(z.string(), z.unknown()).default({}),
+    })
+    .refine((c) => Boolean(c.command) !== Boolean(c.url), { message: 'kb type "mcp" needs either "command" or "url"' }),
 ]);
 
 const LlmConfig = z.discriminatedUnion("type", [

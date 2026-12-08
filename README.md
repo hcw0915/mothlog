@@ -31,7 +31,7 @@ Everything runs on your machine. The extension talks only to a small server on
 Chrome page ──(content script: console / fetch / XHR / errors / clicks)──┐
                                                                          ▼
 Side panel (Ask · Inspect · Report) ◀──bridge stream──▶ Bugadar server (127.0.0.1)
-                                                          ├─ knowledge base adapter (markdown folder | HTTP)
+                                                          ├─ knowledge base adapter (your KB MCP | markdown | HTTP)
                                                           ├─ tracker adapters (Meegle | GitHub)
                                                           ├─ model provider (none | Claude API | …)
                                                           └─ MCP endpoint /mcp ◀── Claude Code / Claude desktop
@@ -115,11 +115,21 @@ to read it from the environment instead of the file. See
 |---|---|
 | `server.port`, `server.token` | Where the server listens (always loopback) and the shared token. |
 | `appInfo.meta` / `appInfo.globals` | `<meta name>` tags and `window` globals (dotted paths allowed) to record as app version / release. |
-| `kb` | `{"type":"markdown","dir":"…"}` (BM25 over a folder of .md files, Chinese and English), `{"type":"http","url":"…"}`, or `{"type":"none"}`. |
+| `kb` | `{"type":"mcp","command":"…","args":[…]}` or `{"type":"mcp","url":"…"}` (your team's knowledge-base MCP server; Bugadar calls its search tool for the side panel and for Claude, see below), `{"type":"markdown","dir":"…"}` (BM25 over a folder of .md files, Chinese and English), `{"type":"http","url":"…"}`, or `{"type":"none"}`. |
 | `llm` | `{"type":"none"}` (default) or `{"type":"anthropic", …}`. |
 | `trackers.github` | `repo`, `token` (fine-grained PAT with Issues: write), `labels`. |
 | `trackers.meegle` | See [docs/meegle.md](docs/meegle.md). |
 | `dataDir` | Every filed report is archived here (draft, snapshot, screenshot). |
+
+### MCP knowledge base
+
+Bugadar acts as an MCP client of your knowledge-base server (stdio via
+`command`/`args`/`env`/`cwd`, or Streamable HTTP via `url`/`headers`). It calls
+`tool` (default: the first tool whose name contains `search`) with
+`{ [queryArg]: query, [topKArg]: topK, ...extraArgs }` (`queryArg` defaults to
+`query`). Results may be JSON (an array, or `{results|hits|items: [...]}` with
+title/content/source/score-like fields) or plain text blocks (first line is the
+title). `packages/server/src/kb-mcp-example.ts` is a minimal server to try it with.
 
 ### HTTP knowledge base contract
 
@@ -224,18 +234,43 @@ pnpm check
 
 知识库是团队整理好的问题和解法：FAQ、已知问题、处理手册。由架设 Bugadar 的人接一次，侧边栏的搜索框和 Claude（通过 MCP 的 `search_knowledge_base`）用的是同一份，一般使用者不用设置。
 
-每个团队放资料的地方不一样，目前能直接接两种，在 `config.local.json` 的 `kb` 里选一种：
+在 `config.local.json` 的 `kb` 里选一种：
 
-1. **Markdown 文件夹**（最简单）。每个 `##` 标题算一条，标题里写上接口路径、错误码或画面上的提示文字，最容易搜到。范例见 `examples/kb/known-issues.md`。
+1. **团队的知识库 MCP**（推荐）。Bugadar 当它的客户端：侧边栏搜索时，Bugadar 去调用那个 MCP 的搜索工具，把结果列出来；Claude 查知识库也走同一个。每个团队的知识库放在哪里（飞书、Confluence、Notion、内部服务）都没关系，只要有 MCP 就能接。
+
+   本机启动（stdio）：
+
+   ```json
+   "kb": { "type": "mcp", "command": "pnpm", "args": ["dlx", "your-kb-mcp"], "env": { "KB_TOKEN": "env:KB_TOKEN" } }
+   ```
+
+   或连到已在运行的 MCP（Streamable HTTP）：
+
+   ```json
+   "kb": { "type": "mcp", "url": "http://127.0.0.1:9000/mcp", "headers": { "Authorization": "env:KB_TOKEN" } }
+   ```
+
+   其他选项：
+   - `tool`：要调用的工具名。不填时用名字里有 `search` 的第一个工具。
+   - `queryArg`：放搜索文字的参数名，默认 `query`。
+   - `topKArg`：放结果数量的参数名（工具有这个参数才填）。
+   - `extraArgs`：每次都带上的固定参数，例如 `{ "space": "support" }`。
+   - `env` 和 `headers` 的值可以写成 `env:变量名`，token 就不用写进设置文件。
+
+   工具返回的结果会尽量读懂：JSON 数组或 `{results: [...]}`（每项有 title / content / source / score 之类的字段），或者一段段文字（第一行当标题）。
+
+   想先试一下：`packages/server/src/kb-mcp-example.ts` 是一个最小的知识库 MCP，搜索一个 Markdown 文件夹，也可以当成自己写的范本：
+
+   ```json
+   "kb": { "type": "mcp", "command": "node", "args": ["--import", "tsx", "src/kb-mcp-example.ts", "../../examples/kb"], "cwd": "packages/server", "topKArg": "limit" }
+   ```
+
+2. **Markdown 文件夹**（没有 MCP 时最简单）。每个 `##` 标题算一条，标题里写上接口路径、错误码或画面上的提示文字，最容易搜到。范例见 `examples/kb/known-issues.md`。
 
    ```json
    "kb": { "type": "markdown", "dir": "/path/to/team-kb" }
    ```
 
-2. **团队已有的搜索服务**（HTTP）。接口格式见上面的 *HTTP knowledge base contract*；header 的值写成 `env:变量名`，token 就不用写进设置文件。
+3. **HTTP 搜索服务**。接口格式见上面的 *HTTP knowledge base contract*。
 
-   ```json
-   "kb": { "type": "http", "url": "https://kb.example.com/search", "headers": { "Authorization": "env:KB_TOKEN" } }
-   ```
-
-资料在飞书、Confluence、Notion 这类地方的，要先写一个小的转接服务，把它们的搜索结果转成上面的格式，再用第 2 种接上。改完重启服务（`pnpm server`），再跑 `pnpm check` 确认。
+改完重启服务（`pnpm server`），再跑 `pnpm check` 确认。
