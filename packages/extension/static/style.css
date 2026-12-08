@@ -173,3 +173,7 @@ details.auto > .field { margin-top: 8px; }
 .step-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; }
 #pane-report .step-head h3 { margin: 0; flex: 1; }
 .step-head .small-text { margin: 0; }
+/* screenshot and recording come first and are easy to hit */
+.media-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.media-actions button { padding: 10px 8px; font-size: 14px; font-weight: 600; border-radius: 8px; }
+#m-status:empty { display: none; }

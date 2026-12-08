@@ -80,17 +80,13 @@
 
     <section id="pane-report" class="pane" hidden>
       <p id="r-intro" class="muted intro"></p>
-      <h3 id="h-step1"></h3>
-      <label class="field"><span id="l-notes"></span><textarea id="r-notes" rows="2"></textarea></label>
-      <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
-
       <h3 id="h-media"></h3>
       <p id="m-hint" class="muted small-text"></p>
-      <div class="row">
+      <div class="media-actions">
         <button id="m-shot"></button>
         <button id="m-rec"></button>
-        <span id="m-status" class="muted grow"></span>
       </div>
+      <span id="m-status" class="muted small-text"></span>
       <div class="row">
         <label class="check"><input type="checkbox" id="m-rec-full" checked /> <span id="m-rec-full-label"></span></label>
       </div>
@@ -99,6 +95,10 @@
         <video id="m-video" controls muted playsinline></video>
         <div class="row"><span id="m-rec-meta" class="muted grow"></span><button id="m-rec-del" class="small">×</button></div>
       </div>
+
+      <h3 id="h-step1"></h3>
+      <label class="field"><span id="l-notes"></span><textarea id="r-notes" rows="2"></textarea></label>
+      <label class="field"><span id="l-expected"></span><textarea id="r-expected" rows="2"></textarea></label>
 
       <form id="r-form">
         <div class="step-head">
