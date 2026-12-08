@@ -234,3 +234,7 @@ details.auto:not([open]) { display: block; }
 .faq-list > details.hint + details.hint { border-top: 1px solid var(--line); }
 .faq-list > details.hint > summary { color: var(--fg); }
 .faq-list p { margin: 8px 0 2px; color: var(--muted); }
+/* a rule between what you use (status, search) and the FAQ */
+.faq { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.faq-list .prompts { margin: 8px 0 4px; }
+.faq-list .prompts li { background: var(--bg); }

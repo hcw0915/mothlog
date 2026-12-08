@@ -34,11 +34,6 @@
       </details>
       <!-- no API key (MCP mode): Claude answers in Claude Code, so no chat box here -->
       <div id="mcp-mode" class="mcp-mode" hidden>
-        <section class="card">
-          <h3 id="g-title"></h3>
-          <p id="g-text" class="muted small-text"></p>
-          <ul id="g-prompts" class="prompts"></ul>
-        </section>
         <p id="kb-hint" class="muted small-text"></p>
         <form id="kb-form" class="row">
           <input id="kb-input" class="grow" />
@@ -48,6 +43,11 @@
         <section class="faq">
           <h3 id="faq-title"></h3>
           <div class="faq-list">
+          <details id="ask-how" class="hint" open>
+            <summary id="g-title"></summary>
+            <p id="g-text" class="small-text"></p>
+            <ul id="g-prompts" class="prompts"></ul>
+          </details>
           <details id="flow-box" class="hint">
             <summary id="flow-title"></summary>
             <ol id="flow" class="flow"></ol>
