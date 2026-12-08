@@ -154,8 +154,21 @@ function renderVersionWarn() {
   const ext = version();
   const srv = info?.version;
   const cmp = srv ? compareVersions(ext, srv) : 1;
+  if (cmp < 0 && srv) void reloadForServer(srv);
   el.hidden = cmp === 0;
   if (cmp !== 0) el.textContent = t(cmp > 0 ? "verServerOld" : "verExtOld", { ext, srv: srv ? ` v${srv}` : t("verUnknown") });
+}
+
+/**
+ * The server is newer than this extension: the repo was pulled and built, but
+ * Chrome still runs the old copy. Reload once from disk (once per server
+ * version, so an unbuilt repo doesn't loop); the warning stays if that didn't help.
+ */
+async function reloadForServer(srv: string) {
+  const { reloadedFor } = await chrome.storage.local.get("reloadedFor");
+  if (reloadedFor === srv) return;
+  await chrome.storage.local.set({ reloadedFor: srv });
+  chrome.runtime.reload();
 }
 
 const mcpCommand = (url: string, token: string) => `claude mcp add --scope user --transport http mothlog ${url}/mcp --header "Authorization: Bearer ${token}"`;
