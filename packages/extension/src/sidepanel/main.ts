@@ -75,8 +75,6 @@ function labels() {
   text("h-media", t("media"));
   text("m-shot", t("shot"));
   text("m-rec", t("recStart"));
-  text("m-rec-full-label", t("recFull"));
-  $<HTMLInputElement>("m-rec-full").checked = localStorage.getItem("recFull") !== "0";
   text("r-export", t("exportMd"));
   text("r-copy", t("copyMd"));
   text("r-create", t("create"));
@@ -592,8 +590,8 @@ async function toggleRecording() {
     const tab = await activeTab();
     text("m-status", t("recPicker"));
     // opened as a tab (?tab=<id>) the page can host the picker; the real side panel cannot
-    const full = $<HTMLInputElement>("m-rec-full").checked;
-    localStorage.setItem("recFull", full ? "1" : "0");
+    // always the whole window: the address bar and DevTools pane are what engineers need
+    const full = true;
     const via = await recorder.start(
       tab.id!,
       new URLSearchParams(location.search).has("tab"),
