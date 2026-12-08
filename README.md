@@ -23,6 +23,11 @@ report, and Claude reads it over MCP (`get_page_snapshot`,
 `get_request_details`), so to look at one endpoint, export the report or ask
 Claude about it.
 
+<p>
+  <img src="docs/images/panel-ask.png" width="360" alt="Ask tab: connection check, knowledge base search, prompts for Claude Code">
+  <img src="docs/images/panel-report.png" width="360" alt="Report tab: screenshots, recording, a prefilled report, export">
+</p>
+
 See [a sample report](examples/sample-report/report.md). Claude Code wrote it
 through MCP from a test page.
 
@@ -217,6 +222,11 @@ Mothlog 是一个**自托管**的 Chrome 侧边栏，用来排查线上页面的
 
 - **提问**：搜索团队知识库（FAQ、运维手册、已知问题），或者跟模型讨论当前页面。
 - **报告**：截图、录影，自动生成草稿（复现步骤、预期和实际结果、环境、证据），**一键导出 Markdown**：`report.md`、截图、`recording.webm` 和页面原始资料，存到 `下载/mothlog/<日期>_<标题>/`。报告里有一张「关键讯息」表，列出状态码、业务码和追踪 ID，还附上请求详情、错误堆栈，以及录影期间发生的事件。也可以选择建单到 Meegle / 飞书项目或 GitHub Issues。
+
+<p>
+  <img src="docs/images/panel-ask.png" width="360" alt="提问：连线检查、知识库搜索、贴给 Claude Code 的问法">
+  <img src="docs/images/panel-report.png" width="360" alt="报告：截图、录影、自动写好的报告、导出">
+</p>
 
 范例：[Claude Code 通过 MCP 生成的报告](examples/sample-report/report.md)。
 

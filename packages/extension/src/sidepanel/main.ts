@@ -56,6 +56,7 @@ function labels() {
   text("ask-shot-label", t("attachShot"));
   text("ask-hint-text", `${t("kbOnlyHint")} ${t("newSession")}`);
   text("conn-test", t("connTest"));
+  renderConnMeta();
   text("mcp-copy", t("copy"));
   text("h-step1", t("step1"));
   text("l-notes", t("notes"));
@@ -215,8 +216,15 @@ async function testConnection() {
     renderConn(false);
   } finally {
     btn.disabled = false;
-    text("conn-meta", t("connChecked", { time: new Date().toLocaleTimeString([], { hour12: false }) }));
+    lastCheckAt = Date.now();
+    renderConnMeta();
   }
+}
+
+let lastCheckAt: number | undefined;
+/** "checked 15:03:03", in the current language (re-run on a language change). */
+function renderConnMeta() {
+  text("conn-meta", lastCheckAt ? t("connChecked", { time: new Date(lastCheckAt).toLocaleTimeString([], { hour12: false }) }) : "");
 }
 
 /** Keeps the bridge stream open so the server (and Claude over MCP) can read this page. */
