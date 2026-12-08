@@ -179,8 +179,9 @@ details.auto > .field { margin-top: 8px; }
 #m-status:empty { display: none; }
 /* the way to chat in the panel itself: first thing on the Ask tab */
 .callout { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); flex: none; }
-.callout-head { display: flex; align-items: center; gap: 10px; }
-.callout-head strong { flex: 1; font-size: 14px; }
+.callout > summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.callout[open] > summary { margin-bottom: 2px; }
+.callout:not([open]) { display: block; }
 .callout p { margin: 0; font-size: 12.5px; line-height: 1.5; }
 .callout .ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; }
 .callout .ways b { margin-right: 4px; }
